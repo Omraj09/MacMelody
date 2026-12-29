@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Packaging/AppIcon.iconset/icon_128x128@2x.png" width="108" height="108" alt="MacMelody Icon" style="border-radius: 24px; box-shadow: 0 8px 20px rgba(0,0,0,0.15);">
+<img src="Documentation/MacMelody.png" width="920" alt="MacMelody Icon">
 
 # MacMelody
 
@@ -11,27 +11,25 @@ No phone apps, no accounts, no cloud—just direct Bluetooth.
 
 <br/>
 
-[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-black?style=flat-square&logo=apple&logoColor=white)](https://apple.com/macos)
-[![Swift 6](https://img.shields.io/badge/Swift-6.0-FA7343?style=flat-square&logo=swift&logoColor=white)](https://swift.org)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-Native-555555?style=flat-square)](https://apple.com)
-[![Release](https://img.shields.io/github/v/release/Omraj09/MacMelody?color=34C759&style=flat-square)](https://github.com/Omraj09/MacMelody/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Omraj09/MacMelody/total?style=flat-square&color=blueviolet)](https://github.com/Omraj09/MacMelody/releases)
-[![Stars](https://img.shields.io/github/stars/Omraj09/MacMelody?style=flat-square&color=yellow)](https://github.com/Omraj09/MacMelody/stargazers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-007AFF?style=flat-square)](LICENSE)
+[![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-black?style=flat&logo=apple&logoColor=white)](https://apple.com/macos)
+[![Swift 6](https://img.shields.io/badge/Swift-6.0-FA7343?style=flat&logo=swift&logoColor=white)](https://swift.org)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-Native-555555?style=flat)](https://apple.com)
+[![Release](https://img.shields.io/github/v/release/Omraj09/MacMelody?color=34C759&style=flat)](https://github.com/Omraj09/MacMelody/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Omraj09/MacMelody/total?style=flat&color=blueviolet)](https://github.com/Omraj09/MacMelody/releases)
+[![Stars](https://img.shields.io/github/stars/Omraj09/MacMelody?style=flat&color=E9A325)](https://github.com/Omraj09/MacMelody/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-007AFF?style=flat)](LICENSE)
 
 <br/>
 
 <a href="https://github.com/Omraj09/MacMelody/releases/latest/download/MacMelody.dmg">
-  <img src="https://img.shields.io/badge/Download-MacMelody.dmg-007AFF?style=for-the-badge&logo=apple&logoColor=white" height="42">
+  <img src="https://img.shields.io/badge/Download-MacMelody.dmg-007AFF?style=for-the-badge&logo=apple&logoColor=white" height="42" alt="Download MacMelody.dmg">
 </a>
 
-<br/><br/>
-
-> ⭐️ **Enjoying MacMelody?** Star the repository to support development and help fellow Mac users discover it!
+<br/>
 
 </div>
 
-<br/>
+> ⭐️ **Enjoying MacMelody?** Star the repository to support development and help fellow Mac users discover it!
 
 ---
 
@@ -54,7 +52,7 @@ Quick access from your menu bar with genuine macOS Liquid Glass vibrancy:
 </td>
 <td width="44%" align="center" valign="middle">
 
-<img src="Documentation/Screenshots/popover.png" width="310" alt="MacMelody Menu Bar Control Panel" style="border-radius: 16px; box-shadow: 0 10px 28px rgba(0,0,0,0.22);">
+<img src="Documentation/Screenshots/popover.png" width="310" alt="MacMelody Menu Bar Control Panel">
 
 </td>
 </tr>
@@ -68,7 +66,7 @@ Quick access from your menu bar with genuine macOS Liquid Glass vibrancy:
 <tr>
 <td width="48%" align="center" valign="middle">
 
-<img src="Documentation/Screenshots/window-overview.png" width="480" alt="MacMelody Main Overview Window" style="border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.22);">
+<img src="Documentation/Screenshots/window-overview.png" width="480" alt="MacMelody Main Overview Window">
 
 </td>
 <td width="52%" valign="middle">
