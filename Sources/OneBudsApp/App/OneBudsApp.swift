@@ -28,7 +28,7 @@ struct OneBudsApp: App {
             MainWindow()
                 .environment(model)
                 .environment(model.manager)
-                .environment(\.visualStyle, model.settings.visualStyle)
+                .environment(\.visualStyle, model.settings.effectiveVisualStyle)
         }
         .defaultSize(width: 880, height: 620)
         .windowResizability(.contentMinSize)
@@ -40,7 +40,7 @@ struct OneBudsApp: App {
             SettingsView()
                 .environment(model)
                 .environment(model.manager)
-                .environment(\.visualStyle, model.settings.visualStyle)
+                .environment(\.visualStyle, model.settings.effectiveVisualStyle)
         }
     }
 }

@@ -17,23 +17,30 @@ struct AppearanceSettingsPane: View {
             }
 
             Section {
-                Picker("Style", selection: $settings.visualStyle) {
-                    ForEach(VisualStyle.allCases) { Text($0.title).tag($0) }
+                if VisualStyle.supportsLiquidGlass {
+                    Picker("Liquid Glass", selection: $settings.visualStyle) {
+                        Text("Regular").tag(VisualStyle.glass)
+                        Text("Clear").tag(VisualStyle.clear)
+                        Text("Off").tag(VisualStyle.standard)
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(settings.frostedGlass || reduceTransparency)
                 }
-                .pickerStyle(.segmented)
-                if reduceTransparency && settings.visualStyle == .glass {
-                    Label("Reduce Transparency is on, so MacMelody shows the standard style.", systemImage: "info.circle")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Toggle("Frosted Glass", isOn: $settings.frostedGlass)
+                    .toggleStyle(.switch)
+                    .disabled(reduceTransparency)
             } footer: {
-                FormFooter(Self.glassNote)
+                if reduceTransparency {
+                    FormFooter("Reduce Transparency is on. MacMelody uses solid backgrounds.")
+                } else if !VisualStyle.supportsLiquidGlass {
+                    FormFooter("Liquid Glass requires macOS 26 or later. Turn on Frosted Glass for a blurred background.")
+                } else if settings.frostedGlass {
+                    FormFooter("Turn off Frosted Glass to restore your previous selection.")
+                } else {
+                    FormFooter("Regular and Clear use Apple’s Liquid Glass. Off uses solid backgrounds.")
+                }
             }
         }
         .settingsPaneStyle()
-    }
-
-    private static var glassNote: String {
-        return "Standard provides completely translucent native frosted glass vibrancy. Liquid Glass adds dynamic specular highlights and glossy reflections."
     }
 }

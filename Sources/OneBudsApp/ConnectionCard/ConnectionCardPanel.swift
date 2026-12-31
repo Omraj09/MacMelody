@@ -122,7 +122,8 @@ struct ConnectionCardOverlay: View {
                                    animatesArtwork: settings.animateCardModel,
                                    onOpen: { presenter.openDeviceOverview() },
                                    onDismiss: { presenter.dismiss() })
-                    .background(VisualEffectBackground(material: .popover, state: .active))
+                    .panelMaterial(shape)
+                    .environment(\.visualStyle, settings.effectiveVisualStyle)
                     .clipShape(shape)
                     .overlay { shape.strokeBorder(.separator, lineWidth: 0.5) }
                     .shadow(color: .black.opacity(0.2), radius: 16, y: 6)

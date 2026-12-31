@@ -34,9 +34,7 @@ struct PopoverView: View {
         }
         .padding(Theme.Spacing.l)
         .frame(width: Theme.Size.popoverWidth)
-        .background {
-            LiquidGlassPanelBackground(shape: outerShape, cornerRadius: Theme.Radius.popover)
-        }
+        .panelMaterial(outerShape)
         .clipShape(outerShape)
         .animateState(value: manager.connection.isConnected)
         .animateState(value: manager.lastError)

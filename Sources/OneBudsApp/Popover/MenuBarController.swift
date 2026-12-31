@@ -229,7 +229,7 @@ struct PopoverContainerView: View {
             PopoverView()
                 .environment(model)
                 .environment(manager)
-                .environment(\.visualStyle, settings.visualStyle)
+                .environment(\.visualStyle, settings.effectiveVisualStyle)
                 .environment(settings)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

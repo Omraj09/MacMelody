@@ -32,7 +32,7 @@ struct NoiseModeButton: View {
                         ProgressView()
                             .controlSize(.small)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(.regularMaterial, in: Circle())
+                            .background(Color(nsColor: .controlBackgroundColor), in: Circle())
                     }
                 }
                 .frame(width: diameter, height: diameter)

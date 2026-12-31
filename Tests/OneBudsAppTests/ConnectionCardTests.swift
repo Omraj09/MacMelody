@@ -4,6 +4,26 @@ import Testing
 import OneBudsCore
 
 @MainActor
+@Test func frostedGlassIsOptInAndRestoresTheSelectedVariant() throws {
+    let suite = "macmelody-glass-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    defaults.set("standard", forKey: "visualStyle")
+    let settings = AppSettings(defaults: defaults)
+    #expect(!settings.frostedGlass)
+    #expect(settings.visualStyle == .glass)
+    settings.visualStyle = .clear
+    settings.frostedGlass = true
+    let restored = AppSettings(defaults: defaults)
+    #expect(restored.effectiveVisualStyle == .frosted)
+    restored.frostedGlass = false
+    #expect(restored.visualStyle == .clear)
+    #expect(restored.effectiveVisualStyle == (VisualStyle.supportsLiquidGlass ? .clear : .standard))
+    restored.visualStyle = .standard
+    #expect(AppSettings(defaults: defaults).effectiveVisualStyle == .standard)
+}
+
+@MainActor
 @Test func controlVisibilityFollowsConnectedProfile() async {
     let manager = DeviceManager(connector: DemoConnector(profile: DeviceRegistry.nordBuds3r), reconnectDelays: [])
     #expect(!manager.shows(.noiseControl))

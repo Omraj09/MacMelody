@@ -1,14 +1,15 @@
-/// Surface style. `glass` uses Liquid Glass surfaces with specular highlights;
-/// `standard` uses completely translucent native macOS frosted glass vibrancy.
-enum VisualStyle: String, CaseIterable, Identifiable {
-    case standard, glass
+/// The saved material choice. Frosted Glass temporarily overrides the selected variant.
+enum VisualStyle: String {
+    case glass, clear, frosted
+    // The former "standard" preference was frosted and now defaults to native glass.
+    case standard = "solid"
 
-    var id: Self { self }
+    var usesLiquidGlass: Bool { self == .glass || self == .clear }
 
-    var title: String {
-        switch self {
-        case .standard: "Standard"
-        case .glass: "Liquid Glass"
-        }
+    static var supportsLiquidGlass: Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) { return true }
+        #endif
+        return false
     }
 }

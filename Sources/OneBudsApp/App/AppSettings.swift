@@ -21,6 +21,16 @@ final class AppSettings {
         didSet { defaults.set(visualStyle.rawValue, forKey: "visualStyle") }
     }
 
+    var frostedGlass: Bool {
+        didSet { defaults.set(frostedGlass, forKey: "frostedGlass") }
+    }
+
+    var effectiveVisualStyle: VisualStyle {
+        if frostedGlass { return .frosted }
+        if visualStyle.usesLiquidGlass && !VisualStyle.supportsLiquidGlass { return .standard }
+        return visualStyle
+    }
+
     var showBatteryInMenuBar: Bool {
         didSet { defaults.set(showBatteryInMenuBar, forKey: "showBatteryInMenuBar") }
     }
@@ -97,7 +107,9 @@ final class AppSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         appearance = AppAppearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
-        visualStyle = VisualStyle(rawValue: defaults.string(forKey: "visualStyle") ?? "") ?? .glass
+        let savedStyle = VisualStyle(rawValue: defaults.string(forKey: "visualStyle") ?? "")
+        visualStyle = savedStyle == .frosted ? .glass : (savedStyle ?? .glass)
+        frostedGlass = defaults.bool(forKey: "frostedGlass")
         showBatteryInMenuBar = defaults.object(forKey: "showBatteryInMenuBar") as? Bool ?? true
         showSeparateBatteryLevels = defaults.bool(forKey: "showSeparateBatteryLevels")
         showConnectionCard = defaults.object(forKey: "showConnectionCard") as? Bool ?? true

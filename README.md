@@ -41,7 +41,7 @@ No phone apps, no accounts, no cloud—just direct Bluetooth.
 
 Quick access from your menu bar with genuine macOS Liquid Glass vibrancy:
 
-- **Apple Liquid Glass:** Borderless floating panel with continuous rounded corners and native translucency.
+- **Appearance:** In **Settings → Appearance**, choose **Regular** or **Clear** for native Liquid Glass on macOS 26 or later. Choose **Off** for solid backgrounds. **Frosted Glass** is a separate switch, off by default, and temporarily overrides the selected style.
 - **Spring Bloom Motion:** Smooth opening bloom directly from the menu bar icon.
 - **Downward Expansion:** Selecting ANC depths expands the panel strictly downwards in smooth lockstep.
 - **Noise Control:** Choose the noise modes and ANC levels supported by your earbuds.
