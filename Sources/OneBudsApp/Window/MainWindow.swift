@@ -6,7 +6,10 @@ struct MainWindow: View {
     @Environment(AppModel.self) private var model
     @Environment(DeviceManager.self) private var manager
 
-    private var destination: SidebarItem { model.selection ?? .overview }
+    private var destination: SidebarItem {
+        guard let selection = model.selection, manager.shows(selection) else { return .overview }
+        return selection
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -18,6 +21,9 @@ struct MainWindow: View {
                 .navigationSubtitle(manager.earbuds?.name ?? "")
                 .toolbar { MainToolbar(manager: manager) }
                 .windowGlass()
+        }
+        .onChange(of: destination) { _, current in
+            if model.selection != nil, model.selection != current { model.selection = current }
         }
         .background(MainWindowTransparentBackground())
         .onAppear(perform: AppActivationPolicy.enter)

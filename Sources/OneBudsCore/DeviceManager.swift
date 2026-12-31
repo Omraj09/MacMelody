@@ -39,7 +39,7 @@ public final class DeviceManager {
             case .connecting(let kind): "Connecting over \(kind == .rfcomm ? "Classic Bluetooth" : kind == .ble ? "Bluetooth LE" : "demo link")…"
             case .handshaking: "Starting session…"
             case .connected: "Connected"
-            case .unrecognised(let name): "\(name) is not a supported model"
+            case .unrecognised: "Read-only"
             case .bluetoothOff: "Bluetooth is off"
             case .unauthorized: "Bluetooth permission needed"
             case .bluetoothUnsupported: "Bluetooth is not available on this Mac"

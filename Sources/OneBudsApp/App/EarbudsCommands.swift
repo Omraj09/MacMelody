@@ -9,7 +9,7 @@ struct EarbudsCommands: Commands {
     private var manager: DeviceManager { model.manager }
 
     private var categories: [NoiseCategory] {
-        let modes = manager.profile?.opo?.noiseModes ?? []
+        let modes = manager.availableNoiseModes
         return NoiseCategory.allCases.filter { category in modes.contains { $0.mode.category == category } }
     }
 
@@ -29,13 +29,14 @@ struct EarbudsCommands: Commands {
                 .keyboardShortcut("i", modifiers: [.command, .shift])
                 .disabled(!manager.connection.isConnected)
 
-            Divider()
-
-            Section("Noise Control") {
-                ForEach(categories, id: \.self) { category in
-                    Button(category.menuTitle) { select(category) }
-                        .keyboardShortcut(category.shortcutKey, modifiers: .command)
-                        .disabled(manager.presentation(.noiseControl) == .hidden || manager.status(of: .noiseControl) == .pending)
+            if !categories.isEmpty {
+                Divider()
+                Section("Noise Control") {
+                    ForEach(categories, id: \.self) { category in
+                        Button(category.menuTitle) { select(category) }
+                            .keyboardShortcut(category.shortcutKey, modifiers: .command)
+                            .disabled(manager.status(of: .noiseControl) == .pending)
+                    }
                 }
             }
         }

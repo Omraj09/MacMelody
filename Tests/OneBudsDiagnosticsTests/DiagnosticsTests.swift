@@ -138,14 +138,27 @@ import Testing
 }
 
 @Suite struct FilterAndPropertyTests {
-    @Test(arguments: ["OnePlus Buds 3", "OPPO Enco Air3", "realme Buds Air 5", "Nord Buds 3 Pro"])
+    @Test(arguments: ["OnePlus Buds 3", "OPPO Enco Air3", "realme Buds Air 5", "Nord Buds 3 Pro", "WF-1000XM5", "Sony WF-C700N", "WF-C510", "WF-SP800N", "WF-XB700"])
     func candidateNamesMatch(_ name: String) {
         #expect(CandidateFilter.matches(name))
     }
 
-    @Test(arguments: ["MX Master 3", "Magic Keyboard", ""])
+    @Test(arguments: ["MX Master 3", "Magic Keyboard", "WF-Printer", "WH-1000XM5", ""])
     func otherNamesDoNotMatch(_ name: String) {
         #expect(!CandidateFilter.matches(name))
+    }
+
+    @Test func standardBatteryReadingsKeepSeparateInstances() {
+        var peripheral = ProbeReport.Peripheral(name: "WF-1000XM5", identifier: "test", isCandidate: true, discoveryPaths: [])
+        for hex in ["00", "64", "4F", "65", "FF", "01 02", ""] {
+            var service = ProbeReport.GATTService(uuid: BluetoothUUID.canonical(fromString: "180F")!, isPrimary: true)
+            var level = ProbeReport.GATTCharacteristic(uuid: BluetoothUUID.canonical(fromString: "2A19")!,
+                                                       properties: ["read"], rawProperties: 2, isNotifying: false)
+            level.readValue = .init(hex: hex, utf8: nil, error: nil)
+            service.characteristics = [level]
+            peripheral.services.append(service)
+        }
+        #expect(peripheral.batteryLevels == [0, 100, 79])
     }
 
     @Test func nilNameDoesNotMatch() {

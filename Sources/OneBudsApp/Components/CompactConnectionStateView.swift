@@ -23,6 +23,9 @@ struct CompactConnectionStateView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let name = content.batteryTarget {
+                BatteryCheckButton(name: name).id(name)
+            }
             if manager.connection.isBusy {
                 ProgressView().controlSize(.small)
             } else if content.action != nil {

@@ -4,14 +4,7 @@ import SwiftUI
 struct EqualizerView: View {
     @Environment(DeviceManager.self) private var manager
 
-    /// Presets the profile offers, minus those that need newer firmware than the earbuds report.
-    private var presets: [EQPresetOption] {
-        let firmware = manager.deviceInfo?.firmwareSummary.flatMap { Int($0.split(separator: ".").first ?? "") }
-        return (manager.profile?.opo?.equalizerPresets ?? []).filter { preset in
-            guard let minimum = preset.minimumFirmware else { return true }
-            return firmware.map { $0 >= minimum } ?? false
-        }
-    }
+    private var presets: [EQPresetOption] { manager.availablePresets }
 
     var body: some View {
         RequiresCapability(capability: .equalizer) {

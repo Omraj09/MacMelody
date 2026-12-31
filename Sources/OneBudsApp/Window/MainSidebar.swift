@@ -7,7 +7,7 @@ struct MainSidebar: View {
         @Bindable var model = model
         List(selection: $model.selection) {
             Section("Earbuds") {
-                ForEach(SidebarItem.earbuds) { item in
+                ForEach(SidebarItem.earbuds.filter(model.manager.shows)) { item in
                     Label(item.title, systemImage: item.symbol).tag(item)
                 }
             }

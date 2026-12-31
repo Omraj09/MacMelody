@@ -9,7 +9,8 @@ struct PopoverControls: View {
 
     private var activeModules: [PanelModule] {
         model.settings.panelModuleOrder.filter {
-            model.settings.isModuleEnabled($0) && isSupported($0)
+            model.settings.isModuleEnabled($0) && manager.supports($0)
+                && ($0 != .battery || !(manager.battery?.isEmpty ?? true))
         }
     }
 
@@ -117,7 +118,8 @@ struct PopoverControls: View {
 
     @ViewBuilder
     private func equalizerCard() -> some View {
-        if let presets = manager.profile?.opo?.equalizerPresets, !presets.isEmpty {
+        let presets = manager.availablePresets
+        if !presets.isEmpty {
             Card {
                 HStack {
                     Label {
@@ -247,21 +249,6 @@ struct PopoverControls: View {
         }
     }
 
-    private func isSupported(_ module: PanelModule) -> Bool {
-        guard let profile = manager.profile else { return true }
-        switch module {
-        case .battery:
-            return manager.presentation(.battery) != .hidden && !(manager.battery?.isEmpty ?? true)
-        case .noiseControl:
-            return manager.presentation(.noiseControl) != .hidden && !(profile.opo?.noiseModes.isEmpty ?? true)
-        case .gameMode:
-            return profile.opo?.gameModeFeatureID != nil && manager.presentation(.gameMode) != .hidden
-        case .equalizer:
-            return manager.presentation(.equalizer) != .hidden && !(profile.opo?.equalizerPresets.isEmpty ?? true)
-        case .inEarDetection:
-            return profile.opo?.wearDetectionFeatureID != nil && manager.presentation(.wearDetection) != .hidden
-        }
-    }
 }
 
 /// A compact Control Center-style tile with icon, title, and active glow border.

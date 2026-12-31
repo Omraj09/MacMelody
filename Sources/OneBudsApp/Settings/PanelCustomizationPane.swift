@@ -10,6 +10,7 @@ struct PanelCustomizationPane: View {
 
     var body: some View {
         @Bindable var settings = model.settings
+        let modules = settings.panelModuleOrder.filter(manager.supports)
         Form {
             Section {
                 Picker("Layout Style", selection: $settings.panelOrientation) {
@@ -29,7 +30,11 @@ struct PanelCustomizationPane: View {
             }
 
             Section {
-                ForEach(Array(settings.panelModuleOrder.enumerated()), id: \.element.id) { index, module in
+                if modules.isEmpty {
+                    Text("Connect earbuds with supported controls to customize the panel.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(Array(modules.enumerated()), id: \.element.id) { index, module in
                     let isEnabled = settings.isModuleEnabled(module)
                     HStack(spacing: Theme.Spacing.m) {
                         Toggle("", isOn: Binding(
@@ -48,19 +53,9 @@ struct PanelCustomizationPane: View {
                             )
 
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(module.title)
-                                    .fontWeight(.medium)
-                                    .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
-                                if isSupported(module) {
-                                    Text("Available")
-                                        .font(.system(size: 9, weight: .semibold))
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1)
-                                        .background(Capsule().fill(Color.green.opacity(0.18)))
-                                        .foregroundStyle(Color.green)
-                                }
-                            }
+                            Text(module.title)
+                                .fontWeight(.medium)
+                                .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
                             Text(module.subtitle)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -72,7 +67,7 @@ struct PanelCustomizationPane: View {
                         HStack(spacing: 4) {
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
-                                    settings.moveModule(at: index, up: true)
+                                    settings.swapModules(module, modules[index - 1])
                                 }
                             } label: {
                                 Image(systemName: "chevron.up")
@@ -85,7 +80,7 @@ struct PanelCustomizationPane: View {
 
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
-                                    settings.moveModule(at: index, up: false)
+                                    settings.swapModules(module, modules[index + 1])
                                 }
                             } label: {
                                 Image(systemName: "chevron.down")
@@ -93,7 +88,7 @@ struct PanelCustomizationPane: View {
                                     .frame(width: 24, height: 24)
                             }
                             .buttonStyle(.borderless)
-                            .disabled(index == settings.panelModuleOrder.count - 1)
+                            .disabled(index == modules.count - 1)
                             .help("Move Down")
                         }
                     }
@@ -110,21 +105,5 @@ struct PanelCustomizationPane: View {
             }
         }
         .settingsPaneStyle()
-    }
-
-    private func isSupported(_ module: PanelModule) -> Bool {
-        guard let profile = manager.profile else { return true }
-        switch module {
-        case .battery:
-            return manager.presentation(.battery) != .hidden
-        case .noiseControl:
-            return manager.presentation(.noiseControl) != .hidden && !(profile.opo?.noiseModes.isEmpty ?? true)
-        case .gameMode:
-            return manager.presentation(.gameMode) != .hidden
-        case .equalizer:
-            return manager.presentation(.equalizer) != .hidden && !(profile.opo?.equalizerPresets.isEmpty ?? true)
-        case .inEarDetection:
-            return profile.opo?.wearDetectionFeatureID != nil && manager.presentation(.wearDetection) != .hidden
-        }
     }
 }

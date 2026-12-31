@@ -12,7 +12,7 @@ struct ProfileCompatibilityRow: View {
                 LabeledContent("Transports", value: profile.transports.map(\.displayName).joined(separator: " → "))
                 if !profile.capabilities.isEmpty {
                     Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.l, verticalSpacing: Theme.Spacing.xs) {
-                        ForEach(Capability.allCases) { capability in
+                        ForEach(Capability.allCases.filter { profile.presentation($0) != .hidden }) { capability in
                             GridRow {
                                 Text(capability.displayName)
                                 Badge.status(profile.support(capability))

@@ -4,7 +4,7 @@
 
 # MacMelody
 
-**Native macOS menu bar companion for OnePlus, OPPO & realme earbuds.**
+**Native macOS menu bar companion for Bluetooth earbuds.**
 
 Control your earbuds directly from your Mac with fluid Apple Liquid Glass aesthetics.  
 No phone apps, no accounts, no cloud—just direct Bluetooth.
@@ -89,7 +89,16 @@ Detailed device management and configuration window:
 
 ## 🎧 Supported Models
 
-MacMelody communicates natively with **35+ models** across **OnePlus**, **OPPO**, and **Realme** via the direct OPOv1 protocol over Bluetooth RFCOMM & BLE.
+**ANC and EQ** are available on selected OnePlus, OPPO and realme models. MacMelody shows each control only when the connected model supports it. Available EQ presets can also depend on firmware.
+
+| Brand | Examples with both ANC and EQ | MacMelody support |
+|---|---|---|
+| OnePlus | Buds 3, Nord Buds 4 Pro | Hardware verified |
+| OnePlus | Buds Pro 3, Buds 4 | Experimental |
+| OPPO | Enco X2, Enco X4, Enco Air 3 Pro | Experimental |
+| realme | Buds Air 5, Air 6 Pro, Air 8, T310 | Experimental |
+
+**Other brands** can use read-only battery checks. Connect your earbuds in macOS Bluetooth settings, open MacMelody and choose **Check Battery**. This requires a readable Bluetooth Battery Service. Sony WF, Samsung Galaxy Buds, Nothing Ear and other devices without a control profile have no ANC or EQ controls in MacMelody.
 
 > 🔍 **Search & Quick-Find:** Click any brand toggle below to view compatible models, or press <kbd>⌘</kbd> + <kbd>F</kbd> (<kbd>Ctrl</kbd> + <kbd>F</kbd>) to search for your device.
 

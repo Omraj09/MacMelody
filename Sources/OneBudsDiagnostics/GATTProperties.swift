@@ -23,7 +23,12 @@ public enum GATTProperties {
 
 /// Default Bluetooth-name pattern for candidate earbuds (case-insensitive).
 public enum CandidateFilter {
-    public static let defaultPattern = "oneplus|oppo|realme|enco|buds"
+    public static let defaultPattern = [
+        #"oneplus|oppo|realme|enco|buds|earphones?|earpods?|airdopes|airpods|airdots|\btws\b"#,
+        #"\bWF-(?:1000XM[0-9]+|C[0-9]+N?|SP[0-9]+N?|XB[0-9]+)\b"#,
+        #"earfun|ear\s?stick|ear\s?\(|nothing\s+ear|jabra\s+elite"#,
+        #"soundcore\s+(?:liberty|space a|p[0-9]|a[0-9])|jbl\s+(?:tune|live|wave|tour|reflect)"#
+    ].joined(separator: "|")
 
     public static func matches(_ name: String?, pattern: String = defaultPattern) -> Bool {
         guard let name, !name.isEmpty else { return false }

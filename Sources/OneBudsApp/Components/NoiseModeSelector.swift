@@ -8,7 +8,7 @@ struct NoiseModeSelector: View {
     var large = false
     @Namespace private var selection
 
-    private var options: [NoiseModeOption] { manager.profile?.opo?.noiseModes ?? [] }
+    private var options: [NoiseModeOption] { manager.availableNoiseModes }
 
     private var categories: [NoiseCategory] {
         NoiseCategory.allCases.filter { category in options.contains { $0.mode.category == category } }

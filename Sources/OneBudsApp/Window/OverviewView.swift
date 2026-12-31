@@ -25,7 +25,7 @@ struct OverviewView: View {
                         SectionHeader(title: "Battery", presentation: manager.presentation(.battery))
                     }
                 }
-                if manager.presentation(.noiseControl) != .hidden {
+                if manager.supports(.noiseControl) {
                     Section {
                         NoiseModeSelector(large: true)
                             .padding(.vertical, Theme.Spacing.s - 2)

@@ -12,6 +12,9 @@ import OneBudsDiagnostics
 @MainActor
 public final class BLEInspector: NSObject {
     private let options: InspectionOptions
+    private var batteryTarget: String?
+    private static let batteryService = CBUUID(string: "180F")
+    private static let batteryLevel = CBUUID(string: "2A19")
     private let redactor: Redactor
     /// Classic addresses to mask inside advertisement payloads (set before `inspect()`).
     public var knownAddresses: [String] = []
@@ -32,7 +35,7 @@ public final class BLEInspector: NSObject {
     /// Outstanding discovery/read callbacks per peripheral.
     private var outstanding: [UUID: Int] = [:]
     private var readResults: [ReadKey: ProbeReport.ReadValue] = [:]
-    private struct ReadKey: Hashable { let peripheral: UUID; let characteristic: CBUUID }
+    private struct ReadKey: Hashable { let peripheral: UUID; let characteristic: ObjectIdentifier }
 
     private static let standardReadServices: Set<CBUUID> = [CBUUID(string: "180A"), CBUUID(string: "180F")]
     private static let serialNumber = CBUUID(string: "2A25")
@@ -41,6 +44,17 @@ public final class BLEInspector: NSObject {
     public init(options: InspectionOptions, redactor: Redactor) {
         self.options = options
         self.redactor = redactor
+    }
+
+    /// Check one named device without reading device information or vendor characteristics.
+    public static func batteryLevels(for name: String) async -> [Int] {
+        let inspector = BLEInspector(options: InspectionOptions(scanSeconds: 5, readStandard: true,
+                                                               maxGATTConnections: 1, permissionWaitSeconds: 5),
+                                     redactor: Redactor(enabled: true))
+        inspector.batteryTarget = name
+        _ = await inspector.start()
+        let (section, _) = await inspector.inspect()
+        return section.peripherals.flatMap { $0.batteryLevels }
     }
 
     // MARK: Permission
@@ -72,8 +86,8 @@ public final class BLEInspector: NSObject {
         }
 
         // 1. Peripherals already connected to the Mac that expose a vendor service.
-        let filter = KnownUUIDs.vendorServices.map { CBUUID(string: $0) }
-        section.retrieveConnectedServiceFilter = KnownUUIDs.vendorServices
+        let filter = batteryTarget == nil ? KnownUUIDs.vendorServices.map { CBUUID(string: $0) } : [Self.batteryService]
+        section.retrieveConnectedServiceFilter = filter.map(Self.canonical)
         for peripheral in central.retrieveConnectedPeripherals(withServices: filter) {
             seen[peripheral.identifier, default: Seen(peripheral: peripheral, paths: [])].paths.append("retrieveConnectedPeripherals")
         }
@@ -116,6 +130,7 @@ public final class BLEInspector: NSObject {
     }
 
     private func isCandidate(name: String?, advertisement: ProbeReport.Advertisement?) -> Bool {
+        if let batteryTarget { return name?.caseInsensitiveCompare(batteryTarget) == .orderedSame }
         if CandidateFilter.matches(name, pattern: options.namePattern) { return true }
         let advertised = (advertisement?.serviceUUIDs ?? []) + (advertisement?.overflowServiceUUIDs ?? [])
         return advertised.contains(KnownUUIDs.opoService) || advertised.contains(KnownUUIDs.opoLegacyService)
@@ -146,7 +161,7 @@ public final class BLEInspector: NSObject {
         }
 
         outstanding[id] = 1
-        peripheral.discoverServices(nil)
+        peripheral.discoverServices(batteryTarget == nil ? nil : [Self.batteryService])
         let complete = await waitUntil(timeout: .seconds(20)) { (self.outstanding[id] ?? 0) <= 0 }
         if !complete { limitations.append("GATT discovery on \(report.name ?? "candidate") did not finish within 20 s; partial results shown.") }
 
@@ -164,9 +179,9 @@ public final class BLEInspector: NSObject {
     private func readStandardCharacteristics(of peripheral: CBPeripheral) async {
         let id = peripheral.identifier
         let targets = (peripheral.services ?? [])
-            .filter { Self.standardReadServices.contains($0.uuid) }
+            .filter { batteryTarget == nil ? Self.standardReadServices.contains($0.uuid) : $0.uuid == Self.batteryService }
             .flatMap { $0.characteristics ?? [] }
-            .filter { $0.properties.contains(.read) }
+            .filter { $0.properties.contains(.read) && (batteryTarget == nil || $0.uuid == Self.batteryLevel) }
         guard !targets.isEmpty else { return }
         outstanding[id, default: 0] += targets.count
         targets.forEach(peripheral.readValue(for:))
@@ -183,7 +198,7 @@ public final class BLEInspector: NSObject {
                 rawProperties: characteristic.properties.rawValue,
                 isNotifying: characteristic.isNotifying)
             entry.descriptorUUIDs = (characteristic.descriptors ?? []).map { Self.canonical($0.uuid) }
-            entry.readValue = readResults[ReadKey(peripheral: peripheral, characteristic: characteristic.uuid)]
+            entry.readValue = readResults[ReadKey(peripheral: peripheral, characteristic: ObjectIdentifier(characteristic))]
             return entry
         }
         return result
@@ -279,6 +294,12 @@ extension BLEInspector: @preconcurrency CBCentralManagerDelegate {
 extension BLEInspector: @preconcurrency CBPeripheralDelegate {
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         for service in peripheral.services ?? [] where !Self.neverDiscover.contains(service.uuid) {
+            if batteryTarget != nil {
+                guard service.uuid == Self.batteryService else { continue }
+                outstanding[peripheral.identifier, default: 0] += 1
+                peripheral.discoverCharacteristics([Self.batteryLevel], for: service)
+                continue
+            }
             outstanding[peripheral.identifier, default: 0] += 2
             peripheral.discoverIncludedServices(nil, for: service)
             peripheral.discoverCharacteristics(nil, for: service)
@@ -291,11 +312,12 @@ extension BLEInspector: @preconcurrency CBPeripheralDelegate {
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        defer { finishOne(peripheral) }
+        guard batteryTarget == nil else { return }
         for characteristic in service.characteristics ?? [] {
             outstanding[peripheral.identifier, default: 0] += 1
             peripheral.discoverDescriptors(for: characteristic)
         }
-        finishOne(peripheral)
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverDescriptorsFor characteristic: CBCharacteristic, error: Error?) {
@@ -306,7 +328,7 @@ extension BLEInspector: @preconcurrency CBPeripheralDelegate {
         defer { finishOne(peripheral) }
         // Only reads the probe itself requested reach here: no notifications are ever enabled.
         if let error {
-            readResults[ReadKey(peripheral: peripheral.identifier, characteristic: characteristic.uuid)] = .init(hex: nil, utf8: nil, error: error.localizedDescription)
+            readResults[ReadKey(peripheral: peripheral.identifier, characteristic: ObjectIdentifier(characteristic))] = .init(hex: nil, utf8: nil, error: error.localizedDescription)
             return
         }
         let bytes = characteristic.value.map { [UInt8]($0) } ?? []
@@ -316,6 +338,6 @@ extension BLEInspector: @preconcurrency CBPeripheralDelegate {
             utf8 = utf8.map(redactor.serial)
             hex = nil
         }
-        readResults[ReadKey(peripheral: peripheral.identifier, characteristic: characteristic.uuid)] = .init(hex: hex, utf8: utf8, error: nil)
+        readResults[ReadKey(peripheral: peripheral.identifier, characteristic: ObjectIdentifier(characteristic))] = .init(hex: hex, utf8: utf8, error: nil)
     }
 }

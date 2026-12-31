@@ -5,7 +5,7 @@ struct NoiseControlView: View {
     @Environment(DeviceManager.self) private var manager
 
     private var categories: [NoiseCategory] {
-        let modes = manager.profile?.opo?.noiseModes ?? []
+        let modes = manager.availableNoiseModes
         return NoiseCategory.allCases.filter { category in modes.contains { $0.mode.category == category } }
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import OneBudsCore
 
 /// Modules available to display in the menu bar popover control panel.
 enum PanelModule: String, CaseIterable, Identifiable, Codable {
@@ -24,7 +25,7 @@ enum PanelModule: String, CaseIterable, Identifiable, Codable {
     var subtitle: String {
         switch self {
         case .battery: "Live battery rings for left, right, and case"
-        case .noiseControl: "ANC, Transparency, Off modes & depth selector"
+        case .noiseControl: "Modes supported by your earbuds"
         case .gameMode: "Ultra-low latency audio toggle"
         case .equalizer: "Hardware DSP audio tuning profiles"
         case .inEarDetection: "Auto-pause when removing earbuds"
@@ -67,6 +68,41 @@ enum PanelOrientation: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .stacked: "Full-width cards stacked vertically in order."
         case .modernGrid: "Compact 2-column tiles for quick toggles, matching macOS Control Center."
+        }
+    }
+}
+
+extension DeviceManager {
+    var availableNoiseModes: [NoiseModeOption] {
+        guard presentation(.noiseControl) != .hidden else { return [] }
+        return profile?.opo?.noiseModes ?? []
+    }
+
+    var availablePresets: [EQPresetOption] {
+        guard presentation(.equalizer) != .hidden else { return [] }
+        let firmware = deviceInfo?.firmwareSummary.flatMap { Int($0.split(separator: ".").first ?? "") }
+        return (profile?.opo?.equalizerPresets ?? []).filter { preset in
+            guard let minimum = preset.minimumFirmware else { return true }
+            return firmware.map { $0 >= minimum } ?? false
+        }
+    }
+
+    func supports(_ module: PanelModule) -> Bool {
+        switch module {
+        case .battery: presentation(.battery) != .hidden
+        case .noiseControl: !availableNoiseModes.isEmpty
+        case .equalizer: !availablePresets.isEmpty
+        case .gameMode: profile?.opo?.gameModeFeatureID != nil && presentation(.gameMode) != .hidden
+        case .inEarDetection: profile?.opo?.wearDetectionFeatureID != nil && presentation(.wearDetection) != .hidden
+        }
+    }
+
+    func shows(_ item: SidebarItem) -> Bool {
+        switch item {
+        case .noiseControl: supports(.noiseControl)
+        case .equalizer: supports(.equalizer)
+        case .gestures: presentation(.gestures) != .hidden
+        default: true
         }
     }
 }

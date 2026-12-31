@@ -146,10 +146,10 @@ final class AppSettings {
         }
     }
 
-    func moveModule(at index: Int, up: Bool) {
-        let targetIndex = up ? index - 1 : index + 1
-        guard targetIndex >= 0 && targetIndex < panelModuleOrder.count else { return }
-        panelModuleOrder.swapAt(index, targetIndex)
+    func swapModules(_ first: PanelModule, _ second: PanelModule) {
+        guard let from = panelModuleOrder.firstIndex(of: first),
+              let to = panelModuleOrder.firstIndex(of: second) else { return }
+        panelModuleOrder.swapAt(from, to)
     }
 
     func resetPanelCustomization() {

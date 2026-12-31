@@ -153,6 +153,19 @@ public struct ProbeReport: Sendable, Codable {
         public var advertisement: Advertisement?
         public var connection: String = "notAttempted"
         public var services: [GATTService] = []
+        /// Battery Service instances can report separate levels without identifying left or right.
+        public var batteryLevels: [Int] {
+            services.filter { BluetoothUUID.shortForm($0.uuid) == "180F" }
+                .flatMap { $0.characteristics }
+                .compactMap { characteristic in
+                    guard BluetoothUUID.shortForm(characteristic.uuid) == "2A19",
+                          let value = characteristic.readValue, value.error == nil,
+                          let hex = value.hex, let bytes = Hex.bytes(hex),
+                          bytes.count == 1, bytes[0] <= 100 else { return nil }
+                    return Int(bytes[0])
+                }
+        }
+
         public init(name: String?, identifier: String, isCandidate: Bool, discoveryPaths: [String]) {
             self.name = name
             self.identifier = identifier

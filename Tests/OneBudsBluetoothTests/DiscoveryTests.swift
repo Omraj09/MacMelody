@@ -10,6 +10,13 @@ import OneBudsCore
     let advertisement = Data([0x9A, 0x07, 0x14, 0x3C, 0x06, 0x7F, 0x90, 0x03, 0x98, 0x04,
                               0x33, 0x22, 0x11, 0xCC, 0x92, 0x88, 0x1F, 0xB5, 0xB5, 0x00, 0x03, 0x00])
 
+    @Test func discoversRenamedHeadphonesWithoutMatchingSpeakers() {
+        #expect(BluetoothConnector.isCandidate("My travel pair", major: 4, minor: 6))
+        #expect(BluetoothConnector.isCandidate("My travel pair", major: 4, minor: 1))
+        #expect(!BluetoothConnector.isCandidate("Desk speaker", major: 4, minor: 5))
+        #expect(!BluetoothConnector.isCandidate("Keyboard", major: 5, minor: 6))
+    }
+
     @Test func productIDFromManufacturerData() {
         #expect(BluetoothConnector.productID(fromManufacturerData: advertisement) == "063C14")
         #expect(BluetoothConnector.productID(fromManufacturerData: Data([0x4C, 0x00, 0x14, 0x3C, 0x06])) == nil) // not OPPO

@@ -76,7 +76,8 @@ public final class BluetoothConnector: NSObject, DeviceConnector {
         // 2. Paired classic devices that are connected (never paged).
         var unidentified: [(name: String, address: String)] = []
         for device in (IOBluetoothDevice.pairedDevices() ?? []).compactMap({ $0 as? IOBluetoothDevice }) {
-            guard device.isConnected(), let name = device.name, Self.isCandidate(name) else { continue }
+            guard device.isConnected(), let name = device.name,
+                  Self.isCandidate(name, major: device.deviceClassMajor, minor: device.deviceClassMinor) else { continue }
             let cached = device.addressString.flatMap { knownProductIDs[Self.addressKey($0)] }
             add(name, path: "paired classic device", transport: .rfcomm, productID: cached)
             watchDisconnect(of: device)
@@ -150,8 +151,14 @@ public final class BluetoothConnector: NSObject, DeviceConnector {
     // MARK: Helpers
 
     /// Registry names first; otherwise the generic candidate filter (for unknown-model diagnostics).
-    nonisolated static func isCandidate(_ name: String) -> Bool {
-        DeviceRegistry.match(name: name) != nil || CandidateFilter.matches(name)
+    nonisolated static func isCandidate(_ name: String, major: UInt32 = 0, minor: UInt32 = 0) -> Bool {
+        guard !name.isEmpty else { return false }
+        if major == UInt32(kBluetoothDeviceClassMajorAudio),
+           [UInt32(kBluetoothDeviceClassMinorAudioHeadphones), UInt32(kBluetoothDeviceClassMinorAudioHeadset),
+            UInt32(kBluetoothDeviceClassMinorAudioHandsFree)].contains(minor) {
+            return true
+        }
+        return DeviceRegistry.match(name: name) != nil || CandidateFilter.matches(name)
     }
 
     /// `9A 07 <product id, 3 bytes LE> …` (observed on OnePlus Buds 3; layout is a strong Hypothesis).
@@ -200,8 +207,10 @@ public final class BluetoothConnector: NSObject, DeviceConnector {
 
     @objc private nonisolated func deviceConnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         let name = device.name
+        let major = device.deviceClassMajor
+        let minor = device.deviceClassMinor
         Self.onMain { [weak self] in
-            guard let self, let name, Self.isCandidate(name) else { return }
+            guard let self, let name, Self.isCandidate(name, major: major, minor: minor) else { return }
             self.logger.info("Candidate connected")
             self.notifyChange()
         }

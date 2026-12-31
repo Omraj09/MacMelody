@@ -4,6 +4,25 @@ import Testing
 import OneBudsCore
 
 @MainActor
+@Test func controlVisibilityFollowsConnectedProfile() async {
+    let manager = DeviceManager(connector: DemoConnector(profile: DeviceRegistry.nordBuds3r), reconnectDelays: [])
+    #expect(!manager.shows(.noiseControl))
+    #expect(!manager.shows(.equalizer))
+    await manager.connect()
+    #expect(manager.connection.isConnected)
+    #expect(!manager.shows(.noiseControl))
+    #expect(manager.shows(.equalizer))
+    await manager.disconnect()
+    #expect(!manager.shows(.equalizer))
+
+    let anc = DeviceManager(connector: DemoConnector(profile: DeviceRegistry.nordBuds3Pro), reconnectDelays: [])
+    await anc.connect()
+    #expect(anc.shows(.noiseControl))
+    #expect(!anc.shows(.equalizer))
+    await anc.disconnect()
+}
+
+@MainActor
 @Test func menuBarBatteryDisplayUsesOnlyReportedLevels() throws {
     let suite = "onebuds-tests-\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suite))

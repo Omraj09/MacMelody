@@ -15,6 +15,9 @@ struct ConnectionStateView: View {
         } description: {
             if let detail = content.detail { Text(detail) }
         } actions: {
+            if let name = content.batteryTarget {
+                BatteryCheckButton(name: name).id(name)
+            }
             if manager.connection.isBusy {
                 ProgressView().controlSize(.small)
             } else if content.action != nil {

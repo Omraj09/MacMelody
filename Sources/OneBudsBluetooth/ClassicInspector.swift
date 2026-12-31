@@ -32,6 +32,8 @@ public final class ClassicInspector {
         var notConnected: [String] = []
         for device in paired {
             let isCandidate = CandidateFilter.matches(device.name, pattern: options.namePattern)
+                || (options.namePattern == CandidateFilter.defaultPattern && BluetoothConnector.isCandidate(
+                    device.name ?? "", major: device.deviceClassMajor, minor: device.deviceClassMinor))
             var entry = ProbeReport.ClassicDevice(
                 name: isCandidate ? device.name : "<non-candidate device>",
                 address: isCandidate ? redactor.address(device.addressString) : nil,
