@@ -1,9 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Pure Liquid Glass background modeled directly after Vorssaint's Liquid Glass architecture:
-/// 100% translucent behind-window material, delicate plate tinting, specular light-catching borders,
-/// and a luminous refractive glass lip at the bottom.
+/// A single backdrop with a light-catching rim and an appearance-aware tint.
 struct LiquidGlassPanelBackground<S: InsettableShape>: View {
     let shape: S
     var cornerRadius: CGFloat = Theme.Radius.popover
@@ -17,12 +15,9 @@ struct LiquidGlassPanelBackground<S: InsettableShape>: View {
     private var isDark: Bool { colorScheme == .dark }
     private var usesGlass: Bool { visualStyle == .glass && !reduceTransparency }
 
-    /// Subtle plate opacity matching Vorssaint's HUDBackdrop (0.12 in dark, 0.18 in light)
     private var plateOpacity: Double {
-        if contrast == .increased {
-            return isDark ? 0.28 : 0.38
-        }
-        return isDark ? 0.12 : 0.18
+        if contrast == .increased { return isDark ? 0.64 : 0.76 }
+        return isDark ? 0.42 : 0.40
     }
 
     var body: some View {
@@ -43,51 +38,17 @@ struct LiquidGlassPanelBackground<S: InsettableShape>: View {
                 #endif
 
                 if usesGlass {
-                    // 2. Translucent plate fill: allows complete background clarity to shine through
-                    shape.fill(isDark ? Color.black.opacity(plateOpacity) : Color.white.opacity(plateOpacity))
-
-                    // 3. Dynamic Island Bottom Refractive Glass Lip:
-                    // Soft upward glow reflecting through the curved bottom edge
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: .white.opacity(isDark ? 0.02 : 0.05), location: 0.5),
-                            .init(color: .white.opacity(isDark ? 0.14 : 0.22), location: 1.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 90)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-
-                    // 4. Subtle top light catch (downward specular)
-                    LinearGradient(
-                        colors: [
-                            .white.opacity(isDark ? 0.18 : 0.35),
-                            .clear
-                        ],
-                        startPoint: .top,
-                        endPoint: .center
-                    )
-                    .frame(height: 70)
-                    .frame(maxHeight: .infinity, alignment: .top)
-
-                    // 5. Bottom Rim Refractive Line (hairline specular inside the bottom lip)
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.0),
-                            .init(color: .white.opacity(isDark ? 0.06 : 0.12), location: 0.65),
-                            .init(color: .white.opacity(isDark ? 0.28 : 0.45), location: 1.0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .mask(
-                        shape.strokeBorder(lineWidth: 1.2)
+                    shape.fill((isDark ? Color.black : Color.white).opacity(plateOpacity))
+                    shape.fill(
+                        LinearGradient(
+                            colors: [.white.opacity(isDark ? 0.1 : 0.24), .clear, .white.opacity(isDark ? 0.07 : 0.12)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
                     )
                 } else {
                     // Standard translucent appearance
-                    shape.fill(Color(nsColor: .windowBackgroundColor).opacity(isDark ? 0.18 : 0.28))
+                    shape.fill(Color(nsColor: .windowBackgroundColor).opacity(isDark ? 0.52 : 0.43))
                 }
             }
         }
@@ -117,13 +78,13 @@ struct LiquidGlassPanelBackground<S: InsettableShape>: View {
     }
 }
 
-/// NSVisualEffectView that strictly rounds its CALayer, matching Vorssaint's HUDBackdropMaterial.
+/// Use the system popover material so the backdrop follows the current appearance.
 private struct LiquidGlassBackdropMaterial: NSViewRepresentable {
     var cornerRadius: CGFloat
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .hudWindow
+        view.material = .popover
         view.blendingMode = .behindWindow
         view.state = .active
         view.wantsLayer = true

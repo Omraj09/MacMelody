@@ -17,8 +17,15 @@ enum Theme {
         static let popover: CGFloat = 22
     }
 
+    /// Keep small labels legible against variable desktop colors in either appearance.
+    static let panelCaption = Color.primary.opacity(0.83)
+    // A solid selection keeps white labels readable even when the glass is fully transparent.
+    static let panelSelection = Color(red: 0.025, green: 0.34, blue: 0.78)
+    static let panelDivider = Color.primary.opacity(0.18)
+    static let panelTitle = Font.system(size: 13, weight: .semibold)
+
     enum Size {
-        static let popoverWidth: CGFloat = 340
+        static let popoverWidth: CGFloat = 356
         static let popoverDeviceIcon: CGFloat = 30
         static let heroDeviceIcon: CGFloat = 56
         static let modeButton: CGFloat = 40

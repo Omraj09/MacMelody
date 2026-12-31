@@ -34,8 +34,11 @@ struct PopoverHeader: View {
             DeviceIcon(isConnected: manager.connection.isConnected, diameter: Theme.Size.popoverDeviceIcon)
             VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                 Text(manager.earbuds?.name ?? "MacMelody")
-                    .font(.headline)
+                    .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .minimumScaleFactor(0.87)
+                    .help(manager.earbuds?.name ?? "MacMelody")
                 ConnectionStatusLabel()
             }
             Spacer(minLength: 0)

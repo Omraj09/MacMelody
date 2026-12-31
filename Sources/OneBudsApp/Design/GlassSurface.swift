@@ -57,9 +57,9 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
         content
             .background {
                 ZStack {
-                    shape.fill(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Color.white.opacity(isDark ? 0.07 : 0.5)))
+                    shape.fill(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Color.white.opacity(isDark ? 0.09 : 0.68)))
                     // Light catching the top of the material.
-                    shape.fill(LinearGradient(colors: [.white.opacity(isDark ? 0.10 : 0.35), .clear],
+                    shape.fill(LinearGradient(colors: [.white.opacity(isDark ? 0.10 : 0.18), .clear],
                                               startPoint: .top, endPoint: .center))
                 }
             }
@@ -68,12 +68,37 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                                                   startPoint: .top, endPoint: .bottom),
                                    lineWidth: 1)
             }
-            .shadow(color: .black.opacity(isDark ? 0.28 : 0.08), radius: 8, y: 2)
+            .shadow(color: .black.opacity(isDark ? 0.20 : 0.09), radius: 3, y: 1)
     }
 }
 
 extension View {
     func surface<S: InsettableShape>(_ shape: S, standardFill: some ShapeStyle = .quinary, tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(GlassSurface(shape: shape, standardFill: AnyShapeStyle(standardFill), tint: tint, interactive: interactive))
+    }
+}
+
+/// Choices use their own opaque selection rather than relying on a backdrop tint.
+struct PanelChoiceStyle: ButtonStyle {
+    let selected: Bool
+    var height: CGFloat = 30
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.control, style: .continuous)
+        configuration.label
+            .font(.system(size: 12, weight: selected ? .semibold : .medium))
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .background {
+                shape.fill(selected ? Theme.panelSelection : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.045))
+            }
+            .overlay {
+                shape.strokeBorder(selected ? Color.white.opacity(0.22) : Color.primary.opacity(contrast == .increased ? 0.4 : 0.13))
+            }
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

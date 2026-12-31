@@ -45,14 +45,32 @@ struct NoiseModeSelector: View {
             .animateState(Theme.Motion.selection, value: confirmed)
 
             if confirmed == .noiseCancelling, !levels.isEmpty {
-                Picker("Noise cancelling level", selection: Binding(get: { confirmedLevel }, set: { selectLevel($0) })) {
-                    ForEach(levels, id: \.self) { Text($0.displayName).tag(Optional($0)) }
+                if large {
+                    Picker("Noise cancelling level", selection: Binding(get: { confirmedLevel }, set: { selectLevel($0) })) {
+                        ForEach(levels, id: \.self) { Text($0.displayName).tag(Optional($0)) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .disabled(isPending)
+                    .padding(.top, Theme.Spacing.m)
+                } else {
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        Rectangle().fill(Theme.panelDivider).frame(height: 1)
+                        Text("ANC Depth")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.panelCaption)
+                        HStack(spacing: 4) {
+                            ForEach(levels, id: \.self) { level in
+                                Button(level.displayName) { selectLevel(level) }
+                                    .buttonStyle(PanelChoiceStyle(selected: confirmedLevel == level))
+                                    .accessibilityAddTraits(confirmedLevel == level ? .isSelected : [])
+                            }
+                        }
+                        .disabled(isPending)
+                    }
+                    .padding(.top, Theme.Spacing.m)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .disabled(isPending)
-                .padding(.top, Theme.Spacing.m)
-                .revealTransition()
+
             }
 
             if let pending {

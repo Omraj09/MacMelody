@@ -28,7 +28,7 @@ struct ConnectionStatusLabel: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
-        .font(.caption)
-        .foregroundStyle(.secondary)
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(Theme.panelCaption)
     }
 }

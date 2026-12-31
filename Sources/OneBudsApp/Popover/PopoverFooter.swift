@@ -15,7 +15,8 @@ struct PopoverFooter: View {
         }
         .buttonStyle(.borderless)
         .labelStyle(.titleAndIcon)
-        .font(.callout)
+        .font(.callout.weight(.medium))
+        .foregroundStyle(Theme.panelCaption)
     }
 
     private func showMoreSettings() {

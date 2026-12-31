@@ -11,6 +11,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             PopoverHeader()
+            Rectangle().fill(Theme.panelDivider).frame(height: 1)
 
             if manager.connection.isConnected {
                 PopoverControls()
@@ -28,8 +29,7 @@ struct PopoverView: View {
                     .transition(.opacity)
             }
 
-            Divider()
-                .opacity(0.5)
+            Rectangle().fill(Theme.panelDivider).frame(height: 1)
             PopoverFooter()
         }
         .padding(Theme.Spacing.l)

@@ -24,11 +24,11 @@ enum PanelModule: String, CaseIterable, Identifiable, Codable {
 
     var subtitle: String {
         switch self {
-        case .battery: "Live battery rings for left, right, and case"
-        case .noiseControl: "Modes supported by your earbuds"
-        case .gameMode: "Ultra-low latency audio toggle"
-        case .equalizer: "Hardware DSP audio tuning profiles"
-        case .inEarDetection: "Auto-pause when removing earbuds"
+        case .battery: "Left, right, and case charge"
+        case .noiseControl: "Choose a listening mode"
+        case .gameMode: "Reduce audio delay"
+        case .equalizer: "Adjust the sound profile"
+        case .inEarDetection: "Pause when you remove an earbud"
         }
     }
 
@@ -59,8 +59,8 @@ enum PanelOrientation: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .stacked: "Full Cards (Stacked)"
-        case .modernGrid: "Control Center Tiles"
+        case .stacked: "Stacked Cards"
+        case .modernGrid: "Compact Tiles"
         }
     }
 

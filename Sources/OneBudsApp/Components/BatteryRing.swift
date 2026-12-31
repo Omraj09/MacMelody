@@ -4,6 +4,7 @@ import SwiftUI
 /// Battery level as a ring. Level changes animate (state indication); nothing animates on appear,
 /// because the popover opens many times a day.
 struct BatteryRing: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
     let battery: BudBattery
@@ -15,8 +16,8 @@ struct BatteryRing: View {
     private var tint: Color {
         switch battery.percent {
         case ..<15: .red
-        case ..<30: .orange
-        default: .green
+        case ..<30: colorScheme == .dark ? .orange : Color(red: 0.82, green: 0.42, blue: 0.04)
+        default: colorScheme == .dark ? .green : Color(red: 0.04, green: 0.60, blue: 0.31)
         }
     }
 
@@ -30,7 +31,7 @@ struct BatteryRing: View {
                     .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text(battery.percent, format: .number)
-                    .font(.system(large ? .title2 : .callout, design: .rounded).bold())
+                    .font(.system(large ? .title2 : .headline, design: .rounded).bold())
                     .monospacedDigit()
                     .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(battery.percent)))
             }
@@ -41,12 +42,12 @@ struct BatteryRing: View {
                 Text(title)
             } icon: {
                 if battery.isCharging {
-                    Image(systemName: "bolt.fill").foregroundStyle(.green)
+                    Image(systemName: "bolt.fill").foregroundStyle(tint)
                 }
             }
             .labelStyle(.titleAndIcon)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Theme.panelCaption)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)

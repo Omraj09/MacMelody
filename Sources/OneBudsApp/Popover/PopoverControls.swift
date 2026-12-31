@@ -64,14 +64,24 @@ struct PopoverControls: View {
         }
     }
 
+    private func sectionTitle(_ title: String, symbol: String, capability: Capability) -> some View {
+        HStack(spacing: Theme.Spacing.s) {
+            Image(systemName: symbol)
+                .frame(width: 18)
+                .foregroundStyle(Theme.panelCaption)
+            SectionHeader(title: title, presentation: manager.presentation(capability))
+            Spacer(minLength: 0)
+        }
+        .font(Theme.panelTitle)
+    }
+
     // MARK: - Battery Card
 
     @ViewBuilder
     private func batteryCard() -> some View {
         if let battery = manager.battery, !battery.isEmpty {
             Card {
-                SectionHeader(title: "Battery", presentation: manager.presentation(.battery))
-                    .font(.subheadline.bold())
+                sectionTitle("Battery", symbol: "battery.100", capability: .battery)
                 BatteryRow(battery: battery)
             }
         }
@@ -82,8 +92,7 @@ struct PopoverControls: View {
     @ViewBuilder
     private func noiseControlCard() -> some View {
         Card {
-            SectionHeader(title: "Noise Control", presentation: manager.presentation(.noiseControl))
-                .font(.subheadline.bold())
+            sectionTitle("Noise Control", symbol: "waveform", capability: .noiseControl)
             NoiseModeSelector()
         }
     }
@@ -98,8 +107,8 @@ struct PopoverControls: View {
                 )) {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Game Mode").font(.subheadline.bold())
-                            Text("Ultra-low latency").font(.caption2).foregroundStyle(.secondary)
+                            Text("Game Mode").font(Theme.panelTitle)
+                            Text("Ultra-low latency").font(.caption).foregroundStyle(Theme.panelCaption)
                         }
                     } icon: {
                         Image(systemName: "gamecontroller")
@@ -122,23 +131,9 @@ struct PopoverControls: View {
         if !presets.isEmpty {
             Card {
                 HStack {
-                    Label {
-                        Text("Equalizer")
-                            .font(.subheadline.bold())
-                    } icon: {
-                        Image(systemName: "slider.vertical.3")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    Spacer()
+                    sectionTitle("Equalizer", symbol: "slider.vertical.3", capability: .equalizer)
                     if manager.status(of: .equalizer) == .pending {
                         ProgressView().controlSize(.small)
-                    }
-                    if let currentID = manager.equalizerPreset,
-                       let currentName = presets.first(where: { $0.id == currentID })?.name {
-                        Text(currentName)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
                 }
 
@@ -149,27 +144,12 @@ struct PopoverControls: View {
                             guard !isSelected else { return }
                             Task { await manager.setEqualizer(presetID: preset.id) }
                         } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "waveform")
-                                    .font(.caption2)
-                                    .foregroundStyle(isSelected ? Color.white : .secondary)
-                                Text(preset.name)
-                                    .font(.caption)
-                                    .fontWeight(isSelected ? .semibold : .regular)
-                                    .lineLimit(1)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 7)
-                            .surface(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous),
-                                standardFill: Color.secondary.opacity(0.08),
-                                tint: isSelected ? .accentColor : nil,
-                                interactive: true
-                            )
-                            .foregroundStyle(isSelected ? Color.white : Color.primary)
+                            Text(preset.name)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
                         }
-                        .buttonStyle(.pressable)
+                        .buttonStyle(PanelChoiceStyle(selected: isSelected, height: 34))
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                         .disabled(manager.status(of: .equalizer) == .pending)
                     }
                 }
@@ -188,15 +168,15 @@ struct PopoverControls: View {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("In-Ear Detection")
-                                .font(.subheadline.bold())
+                                .font(Theme.panelTitle)
                             Text("Auto pause/resume")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .font(.caption)
+                                .foregroundStyle(Theme.panelCaption)
                         }
                     } icon: {
                         Image(systemName: "ear")
                             .font(.title3)
-                            .foregroundStyle(isEnabled ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(isEnabled ? Color.accentColor : Theme.panelCaption)
                     }
 
                     Spacer()
@@ -265,21 +245,22 @@ private struct ControlCenterTile: View {
             HStack(spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isOn ? Color.white : Theme.panelCaption)
                     .frame(width: 28, height: 28)
                     .background(
                         Circle()
-                            .fill(isOn ? Color.accentColor.opacity(colorScheme == .dark ? 0.28 : 0.16) : Color.secondary.opacity(0.10))
+                            .fill(isOn ? Theme.panelSelection : Color.primary.opacity(0.08))
                     )
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(.caption.weight(.semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(Color.primary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.9)
                     Text(subtitle)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.panelCaption)
                         .lineLimit(1)
                 }
 
@@ -287,13 +268,17 @@ private struct ControlCenterTile: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .surface(
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous),
-                standardFill: Color.secondary.opacity(0.06),
-                tint: isOn ? Color.accentColor.opacity(0.18) : nil,
-                interactive: true
-            )
+            .background {
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(isOn ? Theme.panelSelection.opacity(colorScheme == .dark ? 0.25 : 0.10) :
+                        Color.white.opacity(colorScheme == .dark ? 0.08 : 0.55))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .strokeBorder(isOn ? Theme.panelSelection.opacity(0.75) : Theme.panelDivider, lineWidth: 1)
+            }
         }
         .buttonStyle(.pressable)
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 }

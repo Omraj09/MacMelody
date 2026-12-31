@@ -6,27 +6,22 @@ import SwiftUI
 struct PanelCustomizationPane: View {
     @Environment(AppModel.self) private var model
     @Environment(DeviceManager.self) private var manager
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         @Bindable var settings = model.settings
         let modules = settings.panelModuleOrder.filter(manager.supports)
         Form {
             Section {
-                Picker("Layout Style", selection: $settings.panelOrientation) {
+                Picker("Layout", selection: $settings.panelOrientation) {
                     ForEach(PanelOrientation.allCases) { orientation in
                         Text(orientation.title).tag(orientation)
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
 
-                Text(settings.panelOrientation.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             } header: {
-                Text("Layout & Orientation")
-            } footer: {
-                FormFooter("Control Center Tiles group compact quick-toggles side-by-side matching macOS 15+ design.")
+                Text("Layout")
             }
 
             Section {
@@ -42,10 +37,11 @@ struct PanelCustomizationPane: View {
                             set: { _ in settings.toggleModule(module) }
                         ))
                         .labelsHidden()
+                        .accessibilityLabel(module.title)
 
                         Image(systemName: module.symbol)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(isEnabled ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(isEnabled ? Color.accentColor : Theme.panelCaption)
                             .frame(width: 26, height: 26)
                             .background(
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -54,11 +50,11 @@ struct PanelCustomizationPane: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(module.title)
-                                .fontWeight(.medium)
-                                .foregroundStyle(isEnabled ? Color.primary : Color.secondary)
+                                .font(Theme.panelTitle)
+                                .foregroundStyle(Color.primary)
                             Text(module.subtitle)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.callout)
+                                .foregroundStyle(Theme.panelCaption)
                         }
 
                         Spacer()
@@ -76,7 +72,8 @@ struct PanelCustomizationPane: View {
                             }
                             .buttonStyle(.borderless)
                             .disabled(index == 0)
-                            .help("Move Up")
+                            .help("Move \(module.title) up")
+                            .accessibilityLabel("Move \(module.title) up")
 
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -89,19 +86,20 @@ struct PanelCustomizationPane: View {
                             }
                             .buttonStyle(.borderless)
                             .disabled(index == modules.count - 1)
-                            .help("Move Down")
+                            .help("Move \(module.title) down")
+                            .accessibilityLabel("Move \(module.title) down")
                         }
                     }
                     .padding(.vertical, 2)
                 }
             } header: {
-                Text("Modules & Order")
-            } footer: {
-                FormFooter("Use the up/down arrows to reorder modules. Modules appear in this exact sequence in your menu bar panel.")
-            }
-
-            Section {
-                Button("Restore Default Arrangement", action: settings.resetPanelCustomization)
+                HStack {
+                    Text("Modules & Order")
+                    Spacer()
+                    Button("Restore Defaults", action: settings.resetPanelCustomization)
+                        .buttonStyle(.borderless)
+                        .font(.callout.weight(.medium))
+                }
             }
         }
         .settingsPaneStyle()

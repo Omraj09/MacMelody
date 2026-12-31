@@ -38,10 +38,11 @@ struct NoiseModeButton: View {
                 .frame(width: diameter, height: diameter)
 
                 Text(category.displayName)
-                    .font(large ? .callout : .caption)
-                    .foregroundStyle(isSelected ? .primary : .secondary)
+                    .font(large ? .callout : .system(size: 12))
+                    .fontWeight(isSelected ? .semibold : .medium)
+                    .foregroundStyle(isSelected ? Color.primary : Theme.panelCaption)
                     .lineLimit(1)
-                    .fixedSize()
+                    .minimumScaleFactor(0.9)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -59,9 +60,9 @@ struct NoiseModeButton: View {
     private var selectionFill: some View {
         // The highlight slides between options; under Reduce Motion it cross-fades in place.
         if reduceMotion {
-            Color.clear.surface(Circle(), tint: .accentColor, interactive: true)
+            Circle().fill(Theme.panelSelection)
         } else {
-            Color.clear.surface(Circle(), tint: .accentColor, interactive: true).matchedGeometryEffect(id: "selection", in: namespace)
+            Circle().fill(Theme.panelSelection).matchedGeometryEffect(id: "selection", in: namespace)
         }
     }
 }
