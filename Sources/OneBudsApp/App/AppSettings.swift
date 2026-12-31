@@ -25,6 +25,21 @@ final class AppSettings {
         didSet { defaults.set(showBatteryInMenuBar, forKey: "showBatteryInMenuBar") }
     }
 
+    var showSeparateBatteryLevels: Bool {
+        didSet { defaults.set(showSeparateBatteryLevels, forKey: "showSeparateBatteryLevels") }
+    }
+
+    func menuBarBatteryText(for battery: BatteryStatus?) -> String? {
+        guard showBatteryInMenuBar, let battery else { return nil }
+        if showSeparateBatteryLevels {
+            var levels: [String] = []
+            if let left = battery.left { levels.append("L \(left.percent)%") }
+            if let right = battery.right { levels.append("R \(right.percent)%") }
+            return levels.isEmpty ? nil : levels.joined(separator: "  ")
+        }
+        return battery.lowestBud.map { "\($0.percent)%" }
+    }
+
     /// Show the floating connection card when earbuds connect.
     var showConnectionCard: Bool {
         didSet { defaults.set(showConnectionCard, forKey: "showConnectionCard") }
@@ -84,6 +99,7 @@ final class AppSettings {
         appearance = AppAppearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
         visualStyle = VisualStyle(rawValue: defaults.string(forKey: "visualStyle") ?? "") ?? .glass
         showBatteryInMenuBar = defaults.object(forKey: "showBatteryInMenuBar") as? Bool ?? true
+        showSeparateBatteryLevels = defaults.bool(forKey: "showSeparateBatteryLevels")
         showConnectionCard = defaults.object(forKey: "showConnectionCard") as? Bool ?? true
         cardDuration = CardDuration(rawValue: defaults.string(forKey: "cardDuration") ?? "") ?? .standard
         cardArtworkStyle = CardArtworkStyle(rawValue: defaults.string(forKey: "cardArtworkStyle") ?? "") ?? .automatic

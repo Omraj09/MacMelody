@@ -6,8 +6,6 @@ import SwiftUI
 struct PopoverControls: View {
     @Environment(AppModel.self) private var model
     @Environment(DeviceManager.self) private var manager
-    @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var viewModel = BudsViewModel()
 
     private var activeModules: [PanelModule] {
         model.settings.panelModuleOrder.filter {
@@ -16,39 +14,24 @@ struct PopoverControls: View {
     }
 
     var body: some View {
+        let modules = activeModules
         VStack(spacing: Theme.Spacing.m - 2) {
             if model.settings.panelOrientation == .modernGrid {
-                renderModernGridLayout()
+                renderModernGridLayout(modules)
             } else {
-                renderStackedLayout()
+                ForEach(modules) { renderModule($0) }
             }
-        }
-        .onAppear {
-            viewModel.attach(manager: manager)
-        }
-        .onChange(of: manager.battery) { _, _ in viewModel.syncFromHardware() }
-        .onChange(of: manager.noiseControl) { _, _ in viewModel.syncFromHardware() }
-        .onChange(of: manager.features) { _, _ in viewModel.syncFromHardware() }
-        .onChange(of: manager.connection) { _, _ in viewModel.syncFromHardware() }
-    }
-
-    // MARK: - Stacked Layout (Full Cards)
-
-    @ViewBuilder
-    private func renderStackedLayout() -> some View {
-        ForEach(activeModules) { module in
-            renderModule(module)
         }
     }
 
     // MARK: - Modern Grid Layout (Control Center Style)
 
     @ViewBuilder
-    private func renderModernGridLayout() -> some View {
-        let compacts = activeModules.filter(\.isCompactTile)
+    private func renderModernGridLayout(_ modules: [PanelModule]) -> some View {
+        let compacts = modules.filter(\.isCompactTile)
 
         // Render full width cards in their order, but group compact tiles together as modern tiles
-        ForEach(activeModules) { module in
+        ForEach(modules) { module in
             if !module.isCompactTile {
                 renderModule(module)
             } else if module == compacts.first {
@@ -98,113 +81,34 @@ struct PopoverControls: View {
     @ViewBuilder
     private func noiseControlCard() -> some View {
         Card {
-            HStack {
-                Text("Noise Control")
-                    .font(.subheadline.bold())
-                Spacer()
-                Text(viewModel.noiseMode.rawValue)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 8) {
-                ForEach(NoiseControlMode.allCases) { mode in
-                    Button {
-                        viewModel.setNoiseMode(mode)
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: mode.symbol)
-                                .font(.system(size: 16, weight: .semibold))
-                            Text(mode.rawValue)
-                                .font(.caption2.weight(.medium))
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background {
-                            if viewModel.noiseMode == mode {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.28 : 0.16))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .strokeBorder(Color.accentColor.opacity(0.45), lineWidth: 1)
-                                    )
-                            } else {
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .fill(Color.secondary.opacity(0.08))
-                            }
-                        }
-                        .foregroundStyle(viewModel.noiseMode == mode ? Color.accentColor : Color.primary)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-
-            if viewModel.noiseMode == .anc {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("ANC Depth")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
-
-                    HStack(spacing: 6) {
-                        ForEach(ANCDepth.allCases) { depth in
-                            Button {
-                                viewModel.setANCDepth(depth)
-                            } label: {
-                                Text(depth.rawValue)
-                                    .font(.caption)
-                                    .fontWeight(viewModel.ancDepth == depth ? .semibold : .regular)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 6)
-                                    .background {
-                                        if viewModel.ancDepth == depth {
-                                            Capsule()
-                                                .fill(Color.accentColor)
-                                        } else {
-                                            Capsule()
-                                                .fill(Color.secondary.opacity(0.10))
-                                        }
-                                    }
-                                    .foregroundStyle(viewModel.ancDepth == depth ? Color.white : Color.primary)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding(.top, 4)
-                .transition(.opacity)
-            }
+            SectionHeader(title: "Noise Control", presentation: manager.presentation(.noiseControl))
+                .font(.subheadline.bold())
+            NoiseModeSelector()
         }
     }
 
-    // MARK: - Game Mode Card
-
     @ViewBuilder
     private func gameModeCard() -> some View {
-        Card {
-            HStack {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Game Mode")
-                            .font(.subheadline.bold())
-                        Text("Ultra-low latency")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+        if let id = manager.profile?.opo?.gameModeFeatureID {
+            Card {
+                Toggle(isOn: Binding(
+                    get: { manager.features[id] ?? false },
+                    set: { enabled in Task { await manager.setFeature(id, enabled: enabled) } }
+                )) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Game Mode").font(.subheadline.bold())
+                            Text("Ultra-low latency").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "gamecontroller")
+                            .font(.title3)
+                            .foregroundStyle(manager.features[id] == true ? Color.accentColor : .secondary)
                     }
-                } icon: {
-                    Image(systemName: "gamecontroller")
-                        .font(.title3)
-                        .foregroundStyle(viewModel.isGameMode ? Color.accentColor : Color.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                Spacer()
-
-                Toggle("", isOn: Binding(
-                    get: { viewModel.isGameMode },
-                    set: { _ in viewModel.toggleGameMode() }
-                ))
                 .toggleStyle(.switch)
-                .labelsHidden()
+                .disabled(manager.status(of: .feature(id)) == .pending)
             }
         }
     }
@@ -225,6 +129,9 @@ struct PopoverControls: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     Spacer()
+                    if manager.status(of: .equalizer) == .pending {
+                        ProgressView().controlSize(.small)
+                    }
                     if let currentID = manager.equalizerPreset,
                        let currentName = presets.first(where: { $0.id == currentID })?.name {
                         Text(currentName)
@@ -237,6 +144,7 @@ struct PopoverControls: View {
                     ForEach(presets) { preset in
                         let isSelected = manager.equalizerPreset == preset.id
                         Button {
+                            guard !isSelected else { return }
                             Task { await manager.setEqualizer(presetID: preset.id) }
                         } label: {
                             HStack(spacing: 6) {
@@ -251,18 +159,16 @@ struct PopoverControls: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background {
-                                if isSelected {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(Color.accentColor)
-                                } else {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(Color.secondary.opacity(0.08))
-                                }
-                            }
+                            .surface(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous),
+                                standardFill: Color.secondary.opacity(0.08),
+                                tint: isSelected ? .accentColor : nil,
+                                interactive: true
+                            )
                             .foregroundStyle(isSelected ? Color.white : Color.primary)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressable)
+                        .disabled(manager.status(of: .equalizer) == .pending)
                     }
                 }
             }
@@ -298,6 +204,7 @@ struct PopoverControls: View {
                         set: { val in Task { await manager.setFeature(id, enabled: val) } }
                     ))
                     .toggleStyle(.switch)
+                    .disabled(manager.status(of: .feature(id)) == .pending)
                     .labelsHidden()
                 }
             }
@@ -310,13 +217,17 @@ struct PopoverControls: View {
     private func renderCompactTile(_ module: PanelModule) -> some View {
         switch module {
         case .gameMode:
-            ControlCenterTile(
-                symbol: "gamecontroller",
-                title: "Game Mode",
-                subtitle: viewModel.isGameMode ? "Low Latency" : "Normal",
-                isOn: viewModel.isGameMode
-            ) {
-                viewModel.toggleGameMode()
+            if let id = manager.profile?.opo?.gameModeFeatureID {
+                let isEnabled = manager.features[id] ?? false
+                ControlCenterTile(
+                    symbol: "gamecontroller",
+                    title: "Game Mode",
+                    subtitle: isEnabled ? "Low Latency" : "Normal",
+                    isOn: isEnabled
+                ) {
+                    Task { await manager.setFeature(id, enabled: !isEnabled) }
+                }
+                .disabled(manager.status(of: .feature(id)) == .pending)
             }
         case .inEarDetection:
             if let id = manager.profile?.opo?.wearDetectionFeatureID,
@@ -329,6 +240,7 @@ struct PopoverControls: View {
                 ) {
                     Task { await manager.setFeature(id, enabled: !isEnabled) }
                 }
+                .disabled(manager.status(of: .feature(id)) == .pending)
             }
         default:
             EmptyView()
@@ -343,7 +255,7 @@ struct PopoverControls: View {
         case .noiseControl:
             return manager.presentation(.noiseControl) != .hidden && !(profile.opo?.noiseModes.isEmpty ?? true)
         case .gameMode:
-            return manager.presentation(.gameMode) != .hidden
+            return profile.opo?.gameModeFeatureID != nil && manager.presentation(.gameMode) != .hidden
         case .equalizer:
             return manager.presentation(.equalizer) != .hidden && !(profile.opo?.equalizerPresets.isEmpty ?? true)
         case .inEarDetection:
@@ -388,15 +300,13 @@ private struct ControlCenterTile: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(isOn ? Color.accentColor.opacity(0.12) : Color.secondary.opacity(0.06))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                            .strokeBorder(isOn ? Color.accentColor.opacity(0.40) : Color.primary.opacity(0.06), lineWidth: 1)
-                    )
-            }
+            .surface(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous),
+                standardFill: Color.secondary.opacity(0.06),
+                tint: isOn ? Color.accentColor.opacity(0.18) : nil,
+                interactive: true
+            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
     }
 }

@@ -47,6 +47,7 @@ final class MenuBarController: NSObject {
             _ = manager.connection
             _ = manager.battery
             _ = settings.showBatteryInMenuBar
+            _ = settings.showSeparateBatteryLevels
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.updateStatusItemButton()
@@ -71,8 +72,8 @@ final class MenuBarController: NSObject {
         button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "MacMelody")
         button.imagePosition = .imageLeading
 
-        if settings.showBatteryInMenuBar, manager.connection.isConnected, let bud = manager.battery?.lowestBud {
-            button.title = " \(bud.percent)%"
+        if manager.connection.isConnected, let text = settings.menuBarBatteryText(for: manager.battery) {
+            button.title = " " + text
         } else {
             button.title = ""
         }
@@ -105,7 +106,7 @@ final class MenuBarController: NSObject {
 
     func showPopover() {
         guard let button = statusItem?.button, let buttonWindow = button.window else { return }
-        let screen = buttonWindow.screen ?? NSScreen.main ?? NSScreen.screens.first!
+        guard let screen = buttonWindow.screen ?? NSScreen.main else { return }
 
         let panel = self.panel ?? setupPanel()
         self.panel = panel
@@ -137,7 +138,7 @@ final class MenuBarController: NSObject {
 
     func updatePanelFrame(for size: CGSize, animate: Bool = true) {
         guard let panel, panel.isVisible, let button = statusItem?.button, let buttonWindow = button.window else { return }
-        let screen = buttonWindow.screen ?? NSScreen.main ?? NSScreen.screens.first!
+        guard let screen = buttonWindow.screen ?? NSScreen.main else { return }
         let buttonFrame = buttonWindow.convertToScreen(button.bounds)
 
         var x = buttonFrame.midX - (size.width / 2)
@@ -217,6 +218,7 @@ final class MenuBarController: NSObject {
 
 /// Outer container pinning PopoverView to the top edge and driving scale+fade entrance/exit animations.
 struct PopoverContainerView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var presentationState: PopoverPresentationState
     let model: AppModel
     let manager: DeviceManager
@@ -231,9 +233,9 @@ struct PopoverContainerView: View {
                 .environment(settings)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .scaleEffect(presentationState.isOpen ? 1.0 : 0.93, anchor: .top)
+        .scaleEffect(presentationState.isOpen || reduceMotion ? 1.0 : 0.93, anchor: .top)
         .opacity(presentationState.isOpen ? 1.0 : 0.0)
-        .offset(y: presentationState.isOpen ? 0 : -8)
+        .offset(y: presentationState.isOpen || reduceMotion ? 0 : -8)
     }
 }
 
@@ -285,6 +287,15 @@ final class MenuBarPopoverPanel: NSPanel {
 final class MenuBarHostingView<Content: View>: NSHostingView<Content> {
     var onFittingSizeChange: ((CGSize) -> Void)?
     private var lastHeight: CGFloat = 0
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        layer?.cornerRadius = Theme.Radius.popover
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+    }
 
     override func layout() {
         super.layout()

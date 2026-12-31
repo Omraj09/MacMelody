@@ -44,10 +44,12 @@ Quick access from your menu bar with genuine macOS Liquid Glass vibrancy:
 - **Apple Liquid Glass:** Borderless floating panel with continuous rounded corners and native translucency.
 - **Spring Bloom Motion:** Smooth opening bloom directly from the menu bar icon.
 - **Downward Expansion:** Selecting ANC depths expands the panel strictly downwards in smooth lockstep.
-- **Noise Control:** Toggle between **Off**, **ANC**, and **Transparency** with depth selection (**Smart**, **Deep**, **Medium**, **Light**).
+- **Noise Control:** Choose the noise modes and ANC levels supported by your earbuds.
 - **Game Mode:** One-click low-latency audio toggle.
 - **Equalizer Presets:** Quick hardware DSP sound profiles (Balanced, Deep Sea Bass, Pure Vocals, Bright & Crisp).
-- **Live Battery Rings:** Real-time percentage indicators for Left and Right earbuds.
+- **Live Battery Rings:** See reported battery levels for each earbud and the charging case.
+- **Menu Bar Battery Display:** Choose **Lowest level** or **Left and right** in **Settings → Menu Bar**.
+- **Refresh:** Click the circular arrow in the panel header to reread settings. Hover over it to see the last successful update.
 
 </td>
 <td width="44%" align="center" valign="middle">

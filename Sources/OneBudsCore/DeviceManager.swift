@@ -296,6 +296,7 @@ public final class DeviceManager {
     // MARK: Reading
 
     public func refresh() async {
+        guard status(of: .refresh) != .pending else { return }
         guard let session, connection.isConnected, let profile else { return }
         let id = sessionID
         operations[.refresh] = .pending
@@ -366,7 +367,7 @@ public final class DeviceManager {
     }
 
     public func setEqualizer(presetID: UInt8) async {
-        equalizerPreset = presetID
+        guard status(of: .equalizer) != .pending else { return }
         await run(.equalizer, .setEqualizer(presetID: presetID))
     }
 

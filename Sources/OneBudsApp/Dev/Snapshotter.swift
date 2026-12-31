@@ -2,6 +2,11 @@ import AppKit
 import OneBudsCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// AppKit bitmap caching cannot capture the native glass compositor.
+    @Entry var rendersBitmap = false
+}
+
 /// Development aid: when `ONEBUDS_SNAPSHOT_DIR` is set, renders the popover and every main-window
 /// section offscreen (Demo connector only, never Bluetooth) to PNG files in light and dark mode,
 /// then quits. Used to review the UI without screen capture.
@@ -58,7 +63,6 @@ enum Snapshotter {
                          model: model, width: Theme.Size.cardWidth, height: nil, name: "card-artwork-\(name)", appearance: .aqua, in: directory)
         }
 
-        model.settings.visualStyle = .glass
         for appearance in [NSAppearance.Name.aqua, .darkAqua] {
             let suffix = appearance == .aqua ? "light" : "dark"
             await render(PopoverView().environment(\.visualStyle, .glass), model: model, width: Theme.Size.popoverWidth, height: nil,
@@ -67,7 +71,6 @@ enum Snapshotter {
             await render(MainWindow().environment(\.visualStyle, .glass), model: model, width: 820, height: 600,
                          name: "glass-overview-\(suffix)", appearance: appearance, in: directory)
         }
-        model.settings.visualStyle = .standard
         for tab in SettingsTab.allCases {
             await render(SettingsView(tab: tab), model: model, width: 500, height: nil, name: "settings-\(tab.rawValue)", appearance: .aqua, in: directory)
         }
@@ -89,7 +92,11 @@ enum Snapshotter {
     private static func render<V: View>(_ view: V, model: AppModel, width: CGFloat, height: CGFloat?, name: String,
                                         appearance: NSAppearance.Name, in directory: URL) async {
         // The real popover sits on a system material; give offscreen renders an equivalent backdrop.
-        let hosting = NSHostingView(rootView: view.environment(model).environment(model.manager).background(Color(nsColor: .windowBackgroundColor)))
+        let hosting = NSHostingView(rootView: view
+            .environment(model)
+            .environment(model.manager)
+            .environment(\.rendersBitmap, true)
+            .background(Color(nsColor: .windowBackgroundColor)))
         let size = CGSize(width: width, height: height ?? max(hosting.fittingSize.height, 100))
         hosting.frame = CGRect(origin: .zero, size: size)
         let window = NSWindow(contentRect: hosting.frame, styleMask: [.borderless], backing: .buffered, defer: false)

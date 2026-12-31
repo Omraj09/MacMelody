@@ -19,7 +19,7 @@ struct Card<Content: View>: View {
             .background {
                 if visualStyle == .glass && !reduceTransparency {
                     ZStack {
-                        shape.fill(Color.white.opacity(isDark ? 0.07 : 0.45))
+                        shape.fill(Color.white.opacity(isDark ? 0.06 : 0.45))
                         shape.fill(
                             LinearGradient(
                                 colors: [.white.opacity(isDark ? 0.12 : 0.35), .clear],
@@ -27,6 +27,17 @@ struct Card<Content: View>: View {
                                 endPoint: .center
                             )
                         )
+                        // Refractive bottom lip glow on cards
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .white.opacity(isDark ? 0.05 : 0.12), location: 1.0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 24)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
                     }
                 } else {
                     // Standard: completely translucent card surface
@@ -37,9 +48,10 @@ struct Card<Content: View>: View {
                 if visualStyle == .glass && !reduceTransparency {
                     shape.strokeBorder(
                         LinearGradient(
-                            colors: [
-                                .white.opacity(isDark ? 0.35 : 0.85),
-                                .white.opacity(isDark ? 0.05 : 0.20)
+                            stops: [
+                                .init(color: .white.opacity(isDark ? 0.35 : 0.85), location: 0.0),
+                                .init(color: .white.opacity(isDark ? 0.05 : 0.16), location: 0.5),
+                                .init(color: .white.opacity(isDark ? 0.22 : 0.40), location: 1.0)
                             ],
                             startPoint: .top,
                             endPoint: .bottom

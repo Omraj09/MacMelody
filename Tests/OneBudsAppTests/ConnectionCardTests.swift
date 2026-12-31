@@ -4,6 +4,25 @@ import Testing
 import OneBudsCore
 
 @MainActor
+@Test func menuBarBatteryDisplayUsesOnlyReportedLevels() throws {
+    let suite = "onebuds-tests-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let settings = AppSettings(defaults: defaults)
+    let left = BudBattery(percent: 82, isCharging: false)
+    let right = BudBattery(percent: 79, isCharging: false)
+    let both = BatteryStatus(left: left, right: right)
+    #expect(settings.menuBarBatteryText(for: both) == "79%")
+    settings.showSeparateBatteryLevels = true
+    #expect(settings.menuBarBatteryText(for: both) == "L 82%  R 79%")
+    #expect(settings.menuBarBatteryText(for: BatteryStatus(right: right)) == "R 79%")
+    #expect(settings.menuBarBatteryText(for: BatteryStatus(chargingCase: left)) == nil)
+    #expect(AppSettings(defaults: defaults).showSeparateBatteryLevels)
+    settings.showBatteryInMenuBar = false
+    #expect(settings.menuBarBatteryText(for: both) == nil)
+}
+
+@MainActor
 final class FakeCardHost: ConnectionCardHost {
     private(set) var shows = 0
     private(set) var hides = 0

@@ -7,10 +7,12 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.visualStyle) private var visualStyle
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.rendersBitmap) private var rendersBitmap
     let shape: S
     let standardFill: AnyShapeStyle
     /// A solid tint (e.g. the accent for a selected control) drawn under the glass highlights.
     var tint: Color?
+    var interactive: Bool
 
     private var usesGlass: Bool { visualStyle == .glass && !reduceTransparency }
     private var isDark: Bool { colorScheme == .dark }
@@ -26,9 +28,10 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     @ViewBuilder
     private func glass(_ content: Content) -> some View {
         #if compiler(>=6.2)
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, *), !rendersBitmap {
+            let glass = tint.map { Glass.regular.tint($0) } ?? .regular
             content
-                .glassEffect(tint.map { Glass.regular.tint($0) } ?? .regular, in: shape)
+                .glassEffect(glass.interactive(interactive), in: shape)
                 .overlay {
                     shape.strokeBorder(
                         LinearGradient(
@@ -70,7 +73,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
 }
 
 extension View {
-    func surface<S: InsettableShape>(_ shape: S, standardFill: some ShapeStyle = .quinary, tint: Color? = nil) -> some View {
-        modifier(GlassSurface(shape: shape, standardFill: AnyShapeStyle(standardFill), tint: tint))
+    func surface<S: InsettableShape>(_ shape: S, standardFill: some ShapeStyle = .quinary, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(GlassSurface(shape: shape, standardFill: AnyShapeStyle(standardFill), tint: tint, interactive: interactive))
     }
 }

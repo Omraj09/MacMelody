@@ -146,6 +146,24 @@ final class ScriptedConnector: DeviceConnector {
         #expect(manager.connection == .connected)
     }
 
+    @Test func repeatedRefreshSharesOneReadCycle() async throws {
+        let connector = ScriptedConnector(found: [buds3])
+        let manager = DeviceManager(connector: connector, reconnectDelays: [])
+        await manager.connect()
+        let transport = try #require(connector.transports.first)
+        let initialCount = await transport.sent.count
+        await manager.refresh()
+        let singleCount = await transport.sent.count
+        #expect(singleCount > initialCount)
+        async let first: Void = manager.refresh()
+        async let second: Void = manager.refresh()
+        _ = await (first, second)
+        let finalCount = await transport.sent.count
+        #expect(finalCount - singleCount == singleCount - initialCount)
+        #expect(manager.status(of: .refresh) != .pending)
+        await manager.disconnect()
+    }
+
     @Test func transportOrderFollowsTheProfile() {
         let bleOnly = DiscoveredEarbuds(name: "OnePlus Buds 3", discoveryPaths: ["scan"], transports: [.ble])
         #expect(DeviceManager.transportOrder(profile: DeviceRegistry.onePlusBuds3, earbuds: buds3) == [.rfcomm, .ble])

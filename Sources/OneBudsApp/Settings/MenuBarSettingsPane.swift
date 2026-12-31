@@ -8,14 +8,14 @@ struct MenuBarSettingsPane: View {
         Form {
             Section {
                 Toggle(isOn: $settings.showBatteryInMenuBar) {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        Text("Show battery percentage")
-                        Text("Shows the lower of the two earbud levels next to the icon.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text("Show battery percentage")
                 }
                 .toggleStyle(.switch)
+                Picker("Battery display", selection: $settings.showSeparateBatteryLevels) {
+                    Text("Lowest level").tag(false)
+                    Text("Left and right").tag(true)
+                }
+                .disabled(!settings.showBatteryInMenuBar)
             }
         }
         .settingsPaneStyle()

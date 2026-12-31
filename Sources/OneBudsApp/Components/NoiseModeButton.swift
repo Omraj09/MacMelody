@@ -19,10 +19,11 @@ struct NoiseModeButton: View {
         Button(action: action) {
             VStack(spacing: Theme.Spacing.s - 2) {
                 ZStack {
-                    Color.clear
-                        .surface(Circle(), standardFill: isHovering ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.quinary))
                     if isSelected {
                         selectionFill
+                    } else {
+                        Color.clear
+                            .surface(Circle(), standardFill: isHovering ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.quinary), interactive: true)
                     }
                     Image(systemName: category.symbolName)
                         .font(large ? .title2 : .title3)
@@ -58,9 +59,9 @@ struct NoiseModeButton: View {
     private var selectionFill: some View {
         // The highlight slides between options; under Reduce Motion it cross-fades in place.
         if reduceMotion {
-            Color.clear.surface(Circle(), tint: .accentColor)
+            Color.clear.surface(Circle(), tint: .accentColor, interactive: true)
         } else {
-            Color.clear.surface(Circle(), tint: .accentColor).matchedGeometryEffect(id: "selection", in: namespace)
+            Color.clear.surface(Circle(), tint: .accentColor, interactive: true).matchedGeometryEffect(id: "selection", in: namespace)
         }
     }
 }

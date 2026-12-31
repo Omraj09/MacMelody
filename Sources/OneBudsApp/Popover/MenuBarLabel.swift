@@ -20,8 +20,8 @@ struct MenuBarLabel: View {
     var body: some View {
         HStack(spacing: Theme.Spacing.xs - 1) {
             Image(systemName: symbol)
-            if settings.showBatteryInMenuBar, manager.connection.isConnected, let bud = manager.battery?.lowestBud {
-                Text("\(bud.percent)%").monospacedDigit()
+            if manager.connection.isConnected, let text = settings.menuBarBatteryText(for: manager.battery) {
+                Text(text).monospacedDigit()
             }
             if manager.isDemo { Text("Demo") }
         }
