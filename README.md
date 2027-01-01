@@ -9,6 +9,8 @@
 Control your earbuds directly from your Mac with fluid Apple Liquid Glass aesthetics.  
 No phone apps, no accounts, no cloud—just direct Bluetooth.
 
+OnePlus, OPPO and realme have no official Mac app — ANC, EQ and battery are locked in their Android apps. MacMelody brings them to your menu bar.
+
 <br/>
 
 [![macOS 14+](https://img.shields.io/badge/macOS-14.0%2B-black?style=flat&logo=apple&logoColor=white)](https://apple.com/macos)
@@ -219,6 +221,54 @@ cd MacMelody
 | <kbd>⌘</kbd> + <kbd>3</kbd> | Noise Control: **Transparency** |
 | <kbd>⌘</kbd> + <kbd>,</kbd> | Settings & Diagnostics |
 | <kbd>⌘</kbd> + <kbd>Q</kbd> | Quit MacMelody |
+
+---
+
+## ✨ Why MacMelody?
+
+| | MacMelody | Phone app (HeyMelody / realme Link) | macOS Bluetooth settings |
+|---|:---:|:---:|:---:|
+| Works on Mac | ✅ | ❌ Android/iOS only | ✅ |
+| ANC / Transparency switching | ✅ | ✅ | ❌ |
+| Battery per earbud | ✅ | ✅ | ❌ |
+| EQ presets & game mode | ✅ | ✅ | ❌ |
+| Account required | ❌ | Often | ❌ |
+| Tracking / telemetry | ❌ None | Varies | ❌ |
+| Price | Free, open source | Free | — |
+
+---
+
+## ❓ FAQ
+
+**Does it work with my model?**
+Check the Supported Models tables above. 🟢 Verified = tested on real hardware. 🟡 Not Verified = implemented from the same OPOv1 protocol but not yet tested on that model — it will likely work, and a test report helps move it to Verified.
+
+**Is my data collected?**
+No. MacMelody is 100% local: no accounts, no analytics, no network requests. It only talks Bluetooth to your earbuds.
+
+**Why does macOS warn me when opening the app?**
+MacMelody is open source and not notarized through a paid Apple Developer account yet. Right-click the app → Open, or allow it in System Settings → Privacy & Security. You can also build from source if you prefer.
+
+**Can I use it alongside the phone app?**
+Yes, but connect to one device at a time for settings changes — if the phone app and MacMelody both try to control the buds, the last command wins.
+
+**My model isn't listed. Can you add it?**
+Open an issue with your exact model name. If it uses the OPOv1 protocol (most OnePlus/OPPO/realme buds do), support is usually possible — hardware testers are the bottleneck, not code.
+
+**Does it work on Intel Macs?**
+MacMelody is built for Apple Silicon and macOS 14+. Intel support is not currently tested.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome — especially **hardware test reports** for unverified models.
+
+- 🧪 **Tested an unverified model?** Open an issue titled `[Test Report] <Model Name>` with what worked and what didn't.
+- 🐛 **Found a bug?** Include your macOS version, earbuds model + firmware, and steps to reproduce.
+- 💻 **Want to code?** Look for [`good first issue`](https://github.com/Omraj09/MacMelody/labels/good%20first%20issue) labels, and see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+If MacMelody is useful to you, a ⭐ star helps other Mac users find it.
 
 ---
 
