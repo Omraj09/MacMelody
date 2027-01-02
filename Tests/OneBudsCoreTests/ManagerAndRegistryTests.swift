@@ -164,6 +164,52 @@ final class ScriptedConnector: DeviceConnector {
         await manager.disconnect()
     }
 
+    @Test func wakeDoesNotStartASecondRefreshWhileOneIsInFlight() async throws {
+        let connector = ScriptedConnector(found: [buds3])
+        let simulator = connector.simulator
+        let delayBattery = LockedValue(false)
+        connector.handlerOverride = { data in
+            if data.count > 6, data[4] == 0x06, data[5] == 0x01, delayBattery.value {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            return await simulator.handle(data)
+        }
+        let manager = DeviceManager(connector: connector, reconnectDelays: [])
+        await manager.connect()
+        let transport = try #require(connector.transports.first)
+        let before = await transport.sentFrames.filter { $0.command == 0x0106 }.count
+        delayBattery.value = true
+        let refresh = Task { await manager.refresh() }
+        #expect(await waitUntil(timeout: .seconds(2)) { manager.status(of: .refresh) == .pending })
+        await manager.handleWake()
+        await refresh.value
+        #expect(await transport.sentFrames.filter { $0.command == 0x0106 }.count == before + 1)
+        #expect(manager.status(of: .refresh) != .pending)
+        await manager.disconnect()
+    }
+
+    @Test func secondNoiseCommandDoesNotReplaceAnUnconfirmedRequest() async throws {
+        let connector = ScriptedConnector(found: [buds3])
+        let simulator = connector.simulator
+        connector.handlerOverride = { data in
+            if data.count > 6, data[4] == 0x04, data[5] == 0x04 {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            return await simulator.handle(data)
+        }
+        let manager = DeviceManager(connector: connector, reconnectDelays: [])
+        await manager.connect()
+        let transport = try #require(connector.transports.first)
+        let pending = Task { await manager.setNoiseControl(.transparency) }
+        #expect(await waitUntil(timeout: .seconds(2)) { manager.status(of: .noiseControl) == .pending })
+        await manager.setNoiseControl(.off)
+        #expect(manager.pendingNoiseControl == .transparency)
+        await pending.value
+        #expect(manager.noiseControl == .transparency)
+        #expect(await transport.sentFrames.filter { $0.command == 0x0404 }.count == 1)
+        await manager.disconnect()
+    }
+
     @Test func transportOrderFollowsTheProfile() {
         let bleOnly = DiscoveredEarbuds(name: "OnePlus Buds 3", discoveryPaths: ["scan"], transports: [.ble])
         #expect(DeviceManager.transportOrder(profile: DeviceRegistry.onePlusBuds3, earbuds: buds3) == [.rfcomm, .ble])
@@ -178,6 +224,29 @@ final class ScriptedConnector: DeviceConnector {
         #expect(manager.noiseControl == .transparency)
         #expect(manager.pendingNoiseControl == nil)
         if case .confirmed = manager.status(of: .noiseControl) {} else { Issue.record("not confirmed") }
+    }
+
+    @Test func equalizerReadBackTimeoutKeepsPreviousSelection() async {
+        let connector = ScriptedConnector(found: [buds3])
+        let simulator = connector.simulator
+        let dropReadBack = LockedValue(false)
+        connector.handlerOverride = { data in
+            if data.count > 6, data[4] == 0x0F, data[5] == 0x01, dropReadBack.value { return .none }
+            return await simulator.handle(data)
+        }
+        let manager = DeviceManager(connector: connector, reconnectDelays: [], sessionFactory: {
+            OPOv1Session(transport: $0, profile: $1, replyTimeout: .milliseconds(150), now: { Date() })
+        })
+        await manager.connect()
+        #expect(manager.equalizerPreset == 0)
+        dropReadBack.value = true
+        await manager.setEqualizer(presetID: 2)
+        #expect(manager.equalizerPreset == 0)
+        #expect(manager.status(of: .equalizer) == .timedOut)
+        dropReadBack.value = false
+        await manager.refresh()
+        #expect(manager.equalizerPreset == 2)
+        await manager.disconnect()
     }
 
     @Test func refusedSettingKeepsThePreviousValue() async {

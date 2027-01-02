@@ -115,6 +115,62 @@ private func simulatedSession(timeout: Duration = .milliseconds(400),
         #expect(try await session.perform(.setFeature(id: 0x06, enabled: true)) == .features([0x06: true]))
     }
 
+    @Test func equalizerAcknowledgementWithoutReadBackDoesNotConfirm() async throws {
+        let simulator = MockEarbudsSimulator(profile: buds3)
+        let transport = MockTransport { data in
+            // The write is acknowledged, but the subsequent read never answers.
+            if data.count > 6, data[4] == 0x0F, data[5] == 0x01 { return .none }
+            return await simulator.handle(data)
+        }
+        try await transport.connect()
+        let session = OPOv1Session(transport: transport, profile: buds3, replyTimeout: .milliseconds(150), now: { Date() })
+        try await session.startSession()
+        await #expect(throws: ProtocolError.timeout(command: 0x010F)) {
+            _ = try await session.perform(.setEqualizer(presetID: 2))
+        }
+        #expect(await transport.sentFrames.contains { $0.command == 0x0406 })
+        #expect(await transport.sentFrames.contains { $0.command == 0x010F })
+        await session.end()
+    }
+
+    @Test func equalizerReadBackOfAnotherPresetDoesNotConfirm() async throws {
+        let simulator = MockEarbudsSimulator(profile: buds3)
+        let transport = MockTransport { data in
+            if data.count > 6, data[4] == 0x0F, data[5] == 0x01 {
+                return .reply([Data(OPOFrame(command: 0x810F, sequence: data[6], payload: [0, 0]).encoded())])
+            }
+            return await simulator.handle(data)
+        }
+        try await transport.connect()
+        let session = OPOv1Session(transport: transport, profile: buds3, replyTimeout: .milliseconds(150), now: { Date() })
+        try await session.startSession()
+        await #expect(throws: ProtocolError.notApplied(expected: "EQ 2", actual: "EQ 0")) {
+            _ = try await session.perform(.setEqualizer(presetID: 2))
+        }
+        await session.end()
+    }
+
+    @Test func presetRequiresMinimumFirmwareEvenWhenCalledDirectly() async throws {
+        let simulator = MockEarbudsSimulator(profile: buds3)
+        let transport = MockTransport { data in
+            if data.count > 6, data[4] == 0x05, data[5] == 0x01 {
+                return .reply([Data(OPOFrame(command: 0x8105, sequence: data[6],
+                                            payload: [0, 3] + Array("1,2,118,2,2,118,3,2,105".utf8)).encoded())])
+            }
+            return await simulator.handle(data)
+        }
+        try await transport.connect()
+        let session = OPOv1Session(transport: transport, profile: buds3, replyTimeout: .milliseconds(150), now: { Date() })
+        try await session.startSession()
+        #expect(await session.currentDeviceInfo().firmwareSummary == "118.118.105")
+        await #expect(throws: ProtocolError.unsupported("EQ preset 3")) {
+            _ = try await session.perform(.setEqualizer(presetID: 3))
+        }
+        #expect(await !transport.sentFrames.contains { $0.command == 0x0406 })
+        #expect(try await session.perform(.setEqualizer(presetID: 2)) == .equalizer(presetID: 2))
+        await session.end()
+    }
+
     @Test func dangerousFeatureSwitchesAreBlocked() async throws {
         let (session, transport, _) = try await simulatedSession()
         for id: UInt8 in [0x17, 0x18] {

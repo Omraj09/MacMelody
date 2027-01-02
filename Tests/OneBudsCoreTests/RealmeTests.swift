@@ -133,6 +133,36 @@ private actor Air8AudioSimulator {
     }
 }
 
+@MainActor
+@Test func savingCustomEqualizerSelectsOnlyAfterAReadBack() async throws {
+    let simulator = Air8AudioSimulator()
+    let target = DiscoveredEarbuds(name: "realme Buds Air 8", discoveryPaths: ["test"], transports: [.rfcomm])
+    let connector = ScriptedConnector(found: [target])
+    let dropReadBack = LockedValue(false)
+    connector.handlerOverride = { data in
+        if data.count > 6, data[4] == 0x0F, data[5] == 0x01, dropReadBack.value { return .none }
+        return await simulator.handle(data)
+    }
+    let manager = DeviceManager(connector: connector, reconnectDelays: [], sessionFactory: {
+        OPOv1Session(transport: $0, profile: $1, replyTimeout: .milliseconds(150), now: { Date() })
+    })
+    await manager.connect()
+    #expect(manager.equalizerPreset == 0)
+    let custom = CustomEqualizer(id: 4, name: "Test", minimum: -6, maximum: 6,
+                                frequencies: [62, 250, 1000, 4000, 8000, 16000], levels: [-6, -2, 0, 2, 4, 6])
+    dropReadBack.value = true
+    await manager.saveCustomEqualizer(custom)
+    #expect(manager.customEqualizers?.contains(custom) == true)
+    #expect(manager.equalizerPreset == 0)
+    #expect(manager.status(of: .customEqualizer) == .timedOut)
+    let transport = try #require(connector.transports.last)
+    #expect(await transport.sentFrames.contains { $0.command == 0x0406 && $0.payload == [4] })
+    dropReadBack.value = false
+    await manager.selectCustomEqualizer(4)
+    #expect(manager.equalizerPreset == 4)
+    await manager.disconnect()
+}
+
 @Suite struct Air8AudioTests {
     @Test func readsWritesAndChecksAudioValues() async throws {
         let simulator = Air8AudioSimulator()

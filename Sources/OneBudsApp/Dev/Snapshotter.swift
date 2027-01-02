@@ -2,9 +2,16 @@ import AppKit
 import OneBudsCore
 import SwiftUI
 
+private struct RendersBitmapKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     /// AppKit bitmap caching cannot capture the native glass compositor.
-    @Entry var rendersBitmap = false
+    var rendersBitmap: Bool {
+        get { self[RendersBitmapKey.self] }
+        set { self[RendersBitmapKey.self] = newValue }
+    }
 }
 
 /// Development aid: when `ONEBUDS_SNAPSHOT_DIR` is set, renders the popover and every main-window

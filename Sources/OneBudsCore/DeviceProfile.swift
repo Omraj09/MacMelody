@@ -34,6 +34,13 @@ public struct EQPresetOption: Sendable, Hashable, Identifiable {
         self.name = name
         self.minimumFirmware = minimumFirmware
     }
+
+    /// Unknown firmware must not expose or send presets with a documented minimum.
+    public func isAvailable(on deviceInfo: DeviceInfo?) -> Bool {
+        guard let minimumFirmware else { return true }
+        let firmware = deviceInfo?.firmwareSummary.flatMap { Int($0.split(separator: ".").first ?? "") }
+        return firmware.map { $0 >= minimumFirmware } ?? false
+    }
 }
 
 /// Parameters of the OPOv1 protocol for one model. Nothing model-specific is hard-coded in the

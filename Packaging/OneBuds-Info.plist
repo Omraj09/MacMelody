@@ -2,33 +2,33 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key>
-	<string>com.local.macmelody</string>
-	<key>CFBundleName</key>
-	<string>MacMelody</string>
 	<key>CFBundleDisplayName</key>
 	<string>MacMelody</string>
 	<key>CFBundleExecutable</key>
 	<string>MacMelody</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.local.macmelody</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>MacMelody</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.3</string>
+	<string>1.0.4</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
+	<string>5</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.utilities</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>Unofficial; not affiliated with OnePlus, OPPO or realme.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>MacMelody communicates with your earbuds over Bluetooth to show battery levels, adjust noise control, spatial audio, equalizers, and controls directly from macOS.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Unofficial; not affiliated with OnePlus, OPPO or realme.</string>
 </dict>
 </plist>

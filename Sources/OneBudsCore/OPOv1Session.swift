@@ -151,12 +151,16 @@ public actor OPOv1Session: EarbudProtocol {
             return .equalizer(presetID: try await readEqualizer())
 
         case .setEqualizer(let presetID):
-            guard parameters.equalizerPresets.contains(where: { $0.id == presetID }) else {
+            guard profile.presentation(.equalizer) != .hidden,
+                  parameters.equalizerPresets.contains(where: { $0.id == presetID && $0.isAvailable(on: deviceInfo) }) else {
                 throw ProtocolError.unsupported("EQ preset \(presetID)")
             }
             try await acknowledged(0x0406, payload: [presetID])
-            try? await Task.sleep(for: .milliseconds(50))
-            let actual = (try? await readEqualizer()) ?? presetID
+            try await Task.sleep(for: .milliseconds(50))
+            let actual = try await readEqualizer()
+            guard actual == presetID else {
+                throw ProtocolError.notApplied(expected: "EQ \(presetID)", actual: "EQ \(actual)")
+            }
             return .equalizer(presetID: actual)
 
         case .readFeatures(let ids):

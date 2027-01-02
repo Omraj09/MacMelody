@@ -80,11 +80,7 @@ extension DeviceManager {
 
     var availablePresets: [EQPresetOption] {
         guard presentation(.equalizer) != .hidden else { return [] }
-        let firmware = deviceInfo?.firmwareSummary.flatMap { Int($0.split(separator: ".").first ?? "") }
-        return (profile?.opo?.equalizerPresets ?? []).filter { preset in
-            guard let minimum = preset.minimumFirmware else { return true }
-            return firmware.map { $0 >= minimum } ?? false
-        }
+        return (profile?.opo?.equalizerPresets ?? []).filter { $0.isAvailable(on: deviceInfo) }
     }
 
     func supports(_ module: PanelModule) -> Bool {

@@ -282,10 +282,8 @@ public final class DeviceManager {
         start()
     }
 
-    /// After sleep: forget unconfirmed operations and re-check the earbuds.
+    /// After sleep: re-check the earbuds without unlocking operations that are still in flight.
     public func handleWake() async {
-        for (operation, status) in operations where status == .pending { operations[operation] = .idle }
-        pendingNoiseControl = nil
         if connection.isConnected {
             await refresh()
         } else if !userDisconnected {
@@ -361,8 +359,12 @@ public final class DeviceManager {
     // MARK: Changing settings
 
     public func setNoiseControl(_ mode: NoiseControlMode) async {
+        guard status(of: .noiseControl) != .pending else { return }
+        let id = sessionID
         pendingNoiseControl = mode
-        defer { pendingNoiseControl = nil }
+        defer {
+            if sessionID == id { pendingNoiseControl = nil }
+        }
         await run(.noiseControl, .setNoiseControl(mode))
     }
 
@@ -376,8 +378,11 @@ public final class DeviceManager {
     }
 
     public func saveCustomEqualizer(_ eq: CustomEqualizer) async {
+        guard status(of: .customEqualizer) != .pending, let id = sessionID else { return }
         await run(.customEqualizer, .saveCustomEqualizer(eq))
-        if case .confirmed = status(of: .customEqualizer) { equalizerPreset = eq.id }
+        // Saving verifies the preset contents, not which preset is active.
+        guard sessionID == id, case .confirmed = status(of: .customEqualizer) else { return }
+        await run(.customEqualizer, .selectCustomEqualizer(eq.id))
     }
 
     public func deleteCustomEqualizer(_ id: UInt8) async {
